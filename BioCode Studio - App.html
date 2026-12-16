@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>BioCode Studio</title>
+<meta name="claude:search" content="BioCode Studio là ứng dụng web di động quét thẻ ghép DNA mã ArUco bằng camera sau, đọc chuỗi nucleotide A, T, G, C, U từ trái sang phải. Ứng dụng phiên mã sang mRNA, dịch mã thành chuỗi amino acid và mô phỏng đột biến gen (mất, thêm, thay thế, bệnh hồng cầu hình liềm). Giao diện tối, xanh ngọc lục bảo, cài được như PWA. Có tab game Đấu Trường Giải Mã với đồng hồ, bảng điểm và thử thách ghép mạch DNA theo mức Dễ, Trung bình, Khó, với 3 chế độ: tổng hợp protein, bác sĩ sửa đột biến và phản xạ nguyên tắc bổ sung 30 giây. Có nút đọc tên amino acid bằng tiếng Anh, hiệu ứng pháo hoa chúc mừng và thẻ chứng nhận thành tích có nhập tên, cùng mô hình 3D xoắn kép DNA và cấu trúc protein xoay được, và chế độ quét xoay 360 độ bằng trục ngắm dọc màu đỏ cho mô hình DNA đứng, xếp các tầng từ trên xuống dưới. Có thống kê N, liên kết Hydro, phần nucleotide dư và thử thách Liên kết Hydro cho gen tối đa 12 nucleotide, phòng thí nghiệm đột biến, 3 trò chơi x 3 mức và chế độ Voice Guide cho người khiếm thị.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BioCode">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%AC%3C/text%3E%3C/svg%3E">
+<link rel="manifest" id="mf">
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/cv.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/aruco.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/dictionaries/aruco_4x4_1000.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0f172a;--card:#16233b;--line:#26364f;--em:#10b981;--tx:#e2e8f0;--mut:#94a3b8;--red:#f87171;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+main{max-width:560px;margin:0 auto;padding:12px 14px 40px}
+h1{font-size:20px;margin:4px 0 2px;color:var(--em)}
+.sub{color:var(--mut);font-size:12.5px;margin:0 0 10px}
+.cam{position:relative;background:#020617;border:1px solid var(--line);border-radius:14px;overflow:hidden;min-height:180px}
+video,canvas#ov{display:block;width:100%;height:auto}
+canvas#ov{position:absolute;inset:0;height:100%}
+.ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);text-align:center;padding:16px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+button{flex:1 1 auto;background:var(--em);color:#04231a;border:0;border-radius:10px;padding:11px 12px;font-weight:700;font-size:14px;min-height:44px;cursor:pointer}
+button.alt{background:transparent;color:var(--em);border:1px solid var(--em)}
+button.dim{background:var(--card);color:var(--tx);border:1px solid var(--line)}
+button:disabled{opacity:.4}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.card h2{margin:0 0 8px;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:5px;min-height:34px}
+i.n{font-style:normal;font-weight:800;color:#0b1220;width:30px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:7px}
+.chips.s i.n{width:20px;height:24px;font-size:12px;border-radius:5px}
+.chips i.hl{outline:2px solid #fff}
+.cod{display:flex;flex-wrap:wrap;gap:6px}
+.cd{border:1px solid var(--line);border-radius:9px;padding:4px 8px;text-align:center;min-width:54px}
+.cd b{display:block;font-size:13px;letter-spacing:.08em}
+.cd span{font-size:12px;color:var(--em)}
+.cd.stop{border-color:var(--red)}.cd.stop span{color:var(--red)}
+.mut{border-radius:12px;padding:11px 12px;margin-bottom:10px;border:1px solid var(--red);background:rgba(248,113,113,.1)}
+.mut h3{margin:0 0 4px;font-size:15px;color:var(--red)}
+.mut p{margin:3px 0;font-size:13.5px}
+.mut.ok{border-color:var(--em);background:rgba(16,185,129,.1)}.mut.ok h3{color:var(--em)}
+.mut.sc{border-width:2px;background:rgba(248,113,113,.2)}
+.protein{color:var(--em);font-weight:600;word-break:break-word}
+input{width:100%;background:#0b1424;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:15px;letter-spacing:.12em;text-transform:uppercase}
+.msg{color:var(--mut);font-size:12.5px;margin-top:6px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
+.legend b{color:var(--tx)}
+.tabs{display:flex;gap:8px;margin:0 0 12px}
+.tabs button{background:var(--card);color:var(--mut);border:1px solid var(--line);font-size:13px;padding:10px 6px}
+.tabs button.on{background:var(--em);color:#04231a;border-color:var(--em)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}
+.stats small{display:block;color:var(--mut);font-size:11px}
+.stats b{font-size:18px;color:var(--em)}
+.lv{display:inline-block;border-radius:6px;padding:1px 8px;margin-right:6px;font-size:11px;font-weight:700;color:#04231a;background:var(--em)}
+.lv.tb{background:#fbbf24}.lv.kh{background:var(--red)}
+#aim{position:absolute;top:0;bottom:0;left:50%;width:90px;margin-left:-45px;background:rgba(239,68,68,.1);pointer-events:none}
+#aim::after{content:'';position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:#ef4444;box-shadow:0 0 6px #ef4444}
+#aim span{position:absolute;left:0;right:0;top:4px;text-align:center;font-size:9px;color:#fca5a5;letter-spacing:.1em;white-space:nowrap}
+.cam.flash{animation:fl .5s ease-out}
+.stg{display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:6px}
+.stg div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}
+.stg small{display:block;font-size:11px;color:var(--mut);font-weight:700}
+.stg b{font-size:18px}
+.rest{border:1px solid #fbbf24;background:rgba(251,191,36,.1);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13.5px}
+.rest .chips{margin-top:6px;min-height:0}
+.cod4{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px;margin-top:8px}
+.c4{padding:6px 4px}.c4 small{display:block;font-size:10px;color:var(--mut)}.c4 b{font-size:14px}
+.c4 em{display:block;font-style:normal;font-size:11px;color:var(--em)}.c4.stop em{color:var(--red)}.c4.dim{opacity:.45}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.tools button{flex:1 1 auto;background:var(--card);color:var(--mut);border:1px solid var(--line);font-size:12px;padding:8px 6px;min-height:40px}
+.tools button.on{background:rgba(16,185,129,.18);color:var(--em);border-color:var(--em)}
+@keyframes fl{0%{box-shadow:inset 0 0 0 5px #10b981,0 0 26px #10b981;border-color:#10b981}100%{box-shadow:inset 0 0 0 0 transparent,0 0 0 transparent}}
+.modes{display:flex;flex-direction:column;gap:6px}
+.modes button{background:var(--bg);color:var(--tx);border:1px solid var(--line);text-align:left;font-weight:600;font-size:13.5px}
+.modes button.on{border-color:var(--em);color:var(--em);background:rgba(16,185,129,.12)}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(2,6,23,.9);display:none;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));overflow:auto}
+.certw{width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px}
+.cert{text-align:center;padding:22px 16px;border-radius:18px;background:linear-gradient(160deg,#0f172a,#064e3b);border:2px solid var(--em);box-shadow:0 0 0 5px #0f172a,0 0 0 7px #fbbf24,0 10px 40px rgba(16,185,129,.35)}
+.cert .ce{font-size:40px}.cert .ct1{color:var(--em);letter-spacing:.3em;font-size:11px;font-weight:700}
+.cert .ct2{font-size:22px;font-weight:800;color:#fbbf24;margin:4px 0 2px;letter-spacing:.06em}
+.cert .ct3{color:var(--mut);font-size:13px}
+.cert .cw{font-size:26px;font-weight:800;margin:12px 0 6px;word-break:break-word;color:#fff}
+.cert .cs{font-size:24px;letter-spacing:6px}
+.cert .cd2{font-size:13px;margin:8px 0;line-height:1.6}
+.cert .cdt{font-size:11.5px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>🧬 BioCode Studio</h1>
+<p class="sub">Quét thẻ ArUco 4x4 (ID 0–4) → DNA → mRNA → Protein</p>
+<div class='tools' role='toolbar' aria-label='Cấp học và hỗ trợ đọc'><button id='edTH' class='on' aria-pressed='true'>THCS · KHTN 9</button><button id='edPT' aria-pressed='false'>THPT · GDPT 2018</button><button id='vgBtn' aria-pressed='false' title='Chế độ đọc hỗ trợ người khiếm thị'>🗣 Voice Guide</button><button id='vgRe' style='display:none;flex:0 0 auto'>🔁 Đọc lại</button></div>
+<div class="tabs"><button id="tb1" class="on">🔬 Giải Mã &amp; Đột Biến</button><button id="tb2">🎮 Đấu Trường Giải Mã</button></div>
+
+<div class="cam">
+  <video id="v" playsinline muted autoplay></video>
+  <canvas id="ov"></canvas>
+  <div id='aim'><span>VẠCH NGẮM</span></div>
+  <div class="ph" id="ph">Nhấn “Bật camera” và hướng camera sau vào hàng thẻ ghép, xếp từ trái sang phải.</div>
+</div>
+<div class="row">
+  <button id="bCam">Bật camera</button>
+  <button id="bFreeze" class="alt" disabled>Chốt mạch</button>
+</div>
+<div class="legend"><span><b>0</b>=A</span><span><b>1</b>=T</span><span><b>2</b>=G</span><span><b>3</b>=C</span><span><b>4</b>=U</span></div>
+<div class="msg" id="camMsg"></div>
+<div class='card' id='scCard' style='margin-top:10px'>
+  <h2>Chế độ quét</h2>
+  <div class='tabs' style='margin:0 0 8px'><button id='smA' class='on'>🔄 Xoay 360° + vạch ngắm</button><button id='smB'>↔ Quét ngang 1 khung</button></div>
+  <div id='sc360'>
+    <p class='msg' style='margin:0 0 8px'>Xoay mô hình (hoặc di chuyển camera) từ <b>đỉnh xuống đáy</b>. Mảnh mã chạm vạch đỏ (±40px) sẽ tự được ghi nhận: có tiếng bíp và khung xanh nháy. Mỗi mảnh chỉ tính một lần.</p>
+    <div style='display:flex;align-items:center;gap:8px;margin-bottom:8px'><span>Tầng <b id='scN'>0</b> /</span><input id='scMax' type='number' min='3' max='8' value='8' style='width:62px;padding:6px;text-align:center;letter-spacing:0'><span class='msg'>nucleotide (trên → dưới)</span></div>
+    <div class='chips s' id='scChips'></div>
+    <div class='row'><button id='bRst' class='dim'>↺ Quét lại (Reset)</button><button id='bDone'>✓ Hoàn tất &amp; Dịch mã</button></div>
+    <div class='msg' id='scMsg'></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:10px">
+  <h2>Nhập tay (khi chưa có thẻ/camera)</h2>
+  <input id="man" placeholder="VD: TACCACGTG" inputmode="text" autocapitalize="characters" autocomplete="off">
+  <div class="row" style="margin-bottom:0"><button id="bMan" class="dim">Dùng chuỗi này</button></div>
+</div>
+
+<div id="t1">
+<div class="row">
+  <button id="bSave" disabled>Lưu làm Gen chuẩn</button>
+  <button id="bClr" class="dim" disabled>Xoá Gen chuẩn</button>
+</div>
+
+<div id="mut"></div>
+
+<div class="card"><h2 id="tplL">Mạch khuôn DNA 3’ → 5’ <span id="cnt" style="float:right"></span></h2><div class="chips" id="tpl"></div></div>
+<div class='card'><h2>Thống kê nhanh</h2>
+<div class='stg'><div><small>N (nu)</small><b id='stN'>0</b></div><div><small style='color:#f87171'>A</small><b id='stA'>0</b></div><div><small style='color:#60a5fa'>T</small><b id='stT'>0</b></div><div><small style='color:#fbbf24'>G</small><b id='stG'>0</b></div><div><small style='color:#a78bfa'>C</small><b id='stC'>0</b></div><div id='stUw' style='display:none'><small style='color:#f472b6'>U</small><b id='stU'>0</b></div></div>
+<div class='msg' id='stH' style='margin-top:8px'></div></div>
+<div class="card"><h2>Phiên mã mRNA 5’ → 3’</h2><div class="chips" id="mrna"></div></div>
+<div class="card"><h2>Dịch mã Protein</h2><div class="cod" id="cod"></div><div id='restBox'></div><p class="protein" id="prot" style="margin:10px 0 0"></p>
+<div class='row' style='margin:10px 0 0'><button id='bSpeak' class='alt'>🔊 Đọc tên Amino Acid</button></div><p class='msg' id='protFull'></p></div>
+<div class='card'><h2>Mô phỏng cấu trúc 3D</h2>
+<div class='tabs' style='margin:0 0 8px'><button id='v3a' class='on'>🧬 Xoắn kép DNA</button><button id='v3b'>🔵 Protein</button><button id='v3r' style='flex:0 0 46px' title='Đặt lại góc nhìn'>⟲</button></div>
+<canvas id='c3' style='width:100%;height:300px;display:block;touch-action:none;background:#0b1424;border:1px solid var(--line);border-radius:12px'></canvas>
+<div class='legend' id='lg3' style='margin-top:8px'></div>
+<div class='msg' id='n3'></div></div>
+<div class="card" id="refCard" style="display:none"><h2>Gen chuẩn đã lưu</h2><div class="chips s" id="refChips"></div><p class="protein" id="refProt" style="margin:8px 0 0;font-size:13px"></p></div>
+</div>
+
+<div id='t2' style='display:none'>
+  <div class='card'><h2>Chọn chế độ chơi</h2><div class='modes'><button id='m1' class='on'>🧪 1 · Thử thách Tổng hợp Protein</button><button id='m2'>🩺 2 · Bác sĩ Sửa chữa Đột biến</button><button id='m3'>⚡ 3 · Phản xạ Nguyên tắc Bổ sung (30s)</button></div><p class='msg' id='mDesc'></p></div>
+  <div class="stats"><div><small>⏱ Thời gian</small><b id="gT">0s</b></div><div><small>🏆 Điểm</small><b id="gS">0</b></div><div><small>🔥 Chuỗi đúng</small><b id="gK">0</b></div><div><small>Thử thách</small><b id="gR">0</b></div></div>
+  <div class="card"><h2><span id="gLv"></span>Thử thách</h2><p id="gQ" style="font-size:16px;margin:0 0 8px">Nhấn “Bắt đầu” để vào đấu trường. Đồng hồ sẽ chạy, mỗi thử thách giải đúng được cộng điểm (thưởng thêm nếu nhanh và đúng liên tiếp).</p><div class='msg' id='gRefL' style='margin:2px 0 6px'></div><div class="chips s" id="gRef"></div></div>
+  <div class="card"><h2>Mạch DNA 3’ → 5’ đang trên bàn</h2><div class="chips" id="gLive"></div></div>
+  <div id="gFb"></div>
+  <div class="row"><button id="gStart">Bắt đầu</button><button id="gCheck" disabled>Kiểm tra kết quả</button></div>
+  <div class="row"><button id="gSkip" class="dim" disabled>Bỏ qua (−5 điểm)</button><button id="gEnd" class="alt" disabled>Kết thúc ván</button></div>
+  <div class="msg" id="gBest"></div>
+</div>
+</main>
+
+<script>
+const MAP={0:'A',1:'T',2:'G',3:'C',4:'U'};
+const COL={A:'#f87171',T:'#60a5fa',G:'#fbbf24',C:'#a78bfa',U:'#f472b6'};
+const COMP={A:'U',T:'A',G:'C',C:'G'};
+const B="UCAG",AAS="FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG";
+const N3={F:'Phe',L:'Leu',S:'Ser',Y:'Tyr',C:'Cys',W:'Trp',P:'Pro',H:'His',Q:'Gln',R:'Arg',I:'Ile',M:'Met',T:'Thr',N:'Asn',K:'Lys',V:'Val',A:'Ala',D:'Asp',E:'Glu',G:'Gly','*':'Stop'};
+const CODON={};
+for(let i=0;i<64;i++)CODON[B[i>>4]+B[(i>>2)&3]+B[i&3]]=AAS[i];
+const $=id=>document.getElementById(id);
+const S={seq:'',ref:'',running:false,frozen:false,stream:null,last:0};
+
+// PWA manifest (inline, tạo động)
+try{
+  const icon="data:image/svg+xml,"+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' fill='#0f172a'/><text x='256' y='350' font-size='300' text-anchor='middle'>🧬</text></svg>");
+  const mf={name:"BioCode Studio",short_name:"BioCode",display:"standalone",orientation:"portrait",background_color:"#0f172a",theme_color:"#10b981",start_url:location.href.split('#')[0],icons:[{src:icon,sizes:"512x512",type:"image/svg+xml",purpose:"any"}]};
+  $('mf').href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));
+}catch(e){}
+try{const r=localStorage.getItem('bc_ref');if(r)S.ref=r}catch(e){}
+
+const chips=(s,hl)=>[...s].map((n,i)=>`<i class="n${hl&&hl.includes(i)?' hl':''}" style="background:${COL[n]||'#64748b'}">${n}</i>`).join('');
+const toM=x=>x.includes('U')?x:[...x].map(n=>COMP[n]).join('');
+function tr(m){const o=[];let st=false;for(let i=0;i+3<=m.length;i+=3){const c=m.substr(i,3),a=CODON[c];o.push({c,a});if(a==='*'){st=true;break}}return{o,st,rest:st?0:m.length%3}}
+const chain=t=>t.o.filter(x=>x.a!=='*').map(x=>N3[x.a]).join(' – ')+(t.st?' ■ Stop':'');
+
+function diff(r,c){
+  if(r===c)return{type:'same'};
+  if(r.length===c.length){const s=[];for(let i=0;i<r.length;i++)if(r[i]!==c[i])s.push(i);return{type:'sub',s}}
+  let p=0;while(p<r.length&&p<c.length&&r[p]===c[p])p++;
+  let q=0;while(q<r.length-p&&q<c.length-p&&r[r.length-1-q]===c[c.length-1-q])q++;
+  const d=c.length-r.length;
+  return{type:d<0?'del':'ins',pos:p+1,n:Math.abs(d),frame:d%3!==0,txt:d<0?r.slice(p,r.length-q):c.slice(p,c.length-q)};
+}
+function box(cls,h,ps){return `<div class="mut ${cls}"><h3>${h}</h3>${ps.map(p=>`<p>${p}</p>`).join('')}</div>`}
+
+function mutHTML(){
+  const r=S.ref,c=S.seq;
+  if(!r||!c)return '';
+  if(r.includes('U')!==c.includes('U'))return box('','⚠ Khác loại mạch',['Gen chuẩn và mạch hiện tại không cùng loại (DNA / mRNA) nên không thể so sánh.']);
+  const d=diff(r,c);
+  if(d.type==='same')return box('ok','✓ Trùng khớp Gen chuẩn',['Không phát hiện đột biến.']);
+  const tn=tr(toM(r)),tc=tr(toM(c));
+  const eff=`<b>Protein chuẩn:</b> ${chain(tn)||'—'}<br><b>Protein đột biến:</b> ${chain(tc)||'—'}`;
+  if(d.type==='sub'){
+    const out=[];let sickle=false;
+    d.s.forEach(i=>{
+      const k=Math.floor(i/3),cr=r.substr(k*3,3),cc=c.substr(k*3,3);
+      let a1='',a2='',t='';
+      if(cr.length===3&&cc.length===3){
+        a1=CODON[toM(cr)];a2=CODON[toM(cc)];
+        t=a1===a2?'đồng nghĩa (axit amin không đổi)':a2==='*'?'vô nghĩa (xuất hiện mã kết thúc sớm)':a1==='*'?'mất mã kết thúc':'nhầm nghĩa';
+        if(!c.includes('U')&&cr==='CAC'&&cc==='CTC'&&a1==='V'&&a2==='E')sickle=true;
+      }
+      out.push(`Vị trí nucleotide <b>${i+1}</b>: ${r[i]} → ${c[i]}; bộ ba thứ ${k+1}: ${cr} → ${cc}${t?` (${N3[a1]} → ${N3[a2]}, ${t})`:''}`);
+    });
+    let h=box('','🔴 Đột biến thay thế ('+d.s.length+' nucleotide)',[...out,eff]);
+    if(sickle)h=box('sc','🩸 Cảnh báo: Bệnh hồng cầu hình liềm (Sickle Cell Anemia)',['Bộ ba <b>CAC → CTC</b> trên mạch khuôn (mRNA: GUG → GAG) làm axit amin <b>Val</b> bị thay bằng <b>Glu</b> trên chuỗi β-globin.','Hemoglobin bị biến đổi (HbS) kết tụ khi thiếu oxy, khiến hồng cầu biến dạng hình liềm.'])+h;
+    return h;
+  }
+  const word=d.type==='del'?'mất':'thêm';
+  const fr=d.frame?'⚠ <b>Dịch khung đọc mã</b>: số nucleotide thay đổi không chia hết cho 3, toàn bộ các bộ ba phía sau bị lệch.':'Số nucleotide thay đổi chia hết cho 3 nên khung đọc mã được giữ nguyên (mất/thêm nguyên bộ ba).';
+  return box('','🔴 Đột biến '+word+' '+d.n+' nucleotide',[`Từ vị trí <b>${d.pos}</b>: ${d.type==='del'?'mất':'thêm'} <b>${d.txt}</b> (Gen chuẩn ${r.length} nu → hiện tại ${c.length} nu).`,fr,eff]);
+}
+
+let lastShown=null;
+function show(seq,force){
+  if(seq===lastShown&&!force)return;
+  lastShown=seq;S.seq=seq;gUpd();
+  const hasU=seq.includes('U'),hasT=seq.includes('T');
+  $('cnt').textContent=seq?seq.length+' nu':'';
+  $('tplL').firstChild.textContent=hasU?'Mạch mRNA (quét trực tiếp) ':'Mạch khuôn DNA 3’ → 5’ ';
+  $('tpl').innerHTML=seq?chips(seq):'<span class="msg">Chưa có thẻ nào…</span>';
+  $('bSave').disabled=!seq;
+  if(!seq){$('mrna').innerHTML='';$('cod').innerHTML='';$('prot').textContent='';$('mut').innerHTML=mutHTML();return}
+  if(hasU&&hasT){$('mrna').innerHTML='<span class="msg" style="color:#f87171">Lẫn thẻ T và U: DNA không chứa U, hãy kiểm tra lại.</span>';$('cod').innerHTML='';$('prot').textContent='';$('mut').innerHTML='';return}
+  const m=toM(seq);
+  $('mrna').innerHTML=chips(m);
+  const t=tr(m);
+  $('cod').innerHTML=t.o.map(x=>`<div class="cd${x.a==='*'?' stop':''}"><b>${x.c}</b><span>${N3[x.a]}</span></div>`).join('')||'<span class="msg">Cần ít nhất 3 nucleotide.</span>';
+  $('prot').textContent=t.o.length?chain(t)+(t.rest?`  (dư ${t.rest} nu)`:''):'';
+  $('mut').innerHTML=mutHTML();
+}
+function refUI(){
+  $('refCard').style.display=S.ref?'block':'none';
+  $('bClr').disabled=!S.ref;
+  if(S.ref){$('refChips').innerHTML=chips(S.ref);const t=tr(toM(S.ref));$('refProt').textContent=chain(t)}
+}
+
+$('bSave').onclick=()=>{if(!S.seq)return;S.ref=S.seq;try{localStorage.setItem('bc_ref',S.ref)}catch(e){}refUI();show(S.seq,true)};
+$('bClr').onclick=()=>{S.ref='';try{localStorage.removeItem('bc_ref')}catch(e){}refUI();show(S.seq,true)};
+$('bMan').onclick=()=>{
+  const v=$('man').value.toUpperCase().replace(/[^ATGCU]/g,'');
+  if(S.running)stopCam();
+  show(v,true);
+};
+
+// ===== Camera + ArUco =====
+const v=$('v'),ov=$('ov'),octx=ov.getContext('2d',{willReadFrequently:true}),off=document.createElement('canvas'),fx=off.getContext('2d',{willReadFrequently:true});
+let det=null;
+function initDet(){
+  if(det)return true;
+  if(!window.AR||!AR.DICTIONARIES||!AR.DICTIONARIES.ARUCO_4X4_1000){$('camMsg').textContent='Không tải được thư viện ArUco (kiểm tra mạng). Bạn vẫn có thể dùng ô nhập tay.';return false}
+  det=new AR.Detector({dictionaryName:'ARUCO_4X4_1000',maxHammingDistance:0});return true;
+}
+async function startCam(){
+  $('camMsg').textContent='';
+  if(!initDet())return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('camMsg').textContent='Trình duyệt không hỗ trợ camera. Hãy dùng Safari/Chrome và mở trang qua HTTPS.';return}
+  try{
+    S.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    v.srcObject=S.stream;v.setAttribute('playsinline','');v.muted=true;
+    await v.play();
+    $('ph').style.display='none';
+    S.running=true;S.frozen=false;
+    $('bCam').textContent='Tắt camera';$('bFreeze').disabled=false;$('bFreeze').textContent='Chốt mạch';
+    requestAnimationFrame(tick);
+  }catch(e){
+    $('camMsg').textContent='Không mở được camera ('+(e.name||'lỗi')+'). Hãy cấp quyền camera cho trang hoặc mở ứng dụng ở tab riêng; có thể dùng ô nhập tay.';
+  }
+}
+function stopCam(){
+  S.running=false;
+  if(S.stream)S.stream.getTracks().forEach(t=>t.stop());
+  S.stream=null;v.srcObject=null;$('ph').style.display='flex';
+  octx.clearRect(0,0,ov.width,ov.height);
+  $('bCam').textContent='Bật camera';$('bFreeze').disabled=true;
+}
+$('bCam').onclick=()=>S.running?stopCam():startCam();
+$('bFreeze').onclick=()=>{
+  S.frozen=!S.frozen;
+  if(S.frozen){v.pause();$('bFreeze').textContent='Tiếp tục quét'}
+  else{v.play();$('bFreeze').textContent='Chốt mạch';requestAnimationFrame(tick)}
+};
+function tick(t){
+  if(!S.running||S.frozen)return;
+  requestAnimationFrame(tick);
+  if(t-S.last<90||v.readyState<2||!v.videoWidth)return;
+  S.last=t;
+  const W=640,H=Math.round(v.videoHeight*W/v.videoWidth);
+  if(off.width!==W||off.height!==H){off.width=W;off.height=H;ov.width=W;ov.height=H}
+  fx.drawImage(v,0,0,W,H);
+  let ms=[];
+  try{ms=det.detect(fx.getImageData(0,0,W,H))}catch(e){}
+  ms=ms.filter(m=>MAP[m.id]!==undefined).map(m=>({id:m.id,c:m.corners,cx:m.corners.reduce((a,p)=>a+p.x,0)/4,cy:m.corners.reduce((a,p)=>a+p.y,0)/4}));
+  ms.sort((a,b)=>a.cx-b.cx);if(R360.on){scan360(ms,W,H);return}
+  octx.clearRect(0,0,W,H);
+  octx.lineWidth=3;octx.strokeStyle='#10b981';octx.fillStyle='#10b981';octx.font='bold 30px system-ui,sans-serif';octx.textAlign='center';
+  ms.forEach(m=>{
+    octx.beginPath();m.c.forEach((p,i)=>i?octx.lineTo(p.x,p.y):octx.moveTo(p.x,p.y));octx.closePath();octx.stroke();
+    const top=Math.min(...m.c.map(p=>p.y));
+    octx.fillText(MAP[m.id],m.cx,Math.max(30,top-8));
+  });
+  show(ms.map(m=>MAP[m.id]).join(''));
+}
+// ===== Tabs =====
+function tab(n){
+  $('t1').style.display=n===1?'':'none';$('t2').style.display=n===2?'':'none';
+  $('tb1').classList.toggle('on',n===1);$('tb2').classList.toggle('on',n===2);
+}
+$('tb1').onclick=()=>tab(1);$('tb2').onclick=()=>tab(2);
+
+// ===== Game Mode =====
+const G={on:false,t:0,ct:0,score:0,streak:0,round:0,ok:0,n:0,cur:null,iv:null,last:''};
+const AAL=Object.keys(N3).filter(a=>a!=='*');
+const CODS={};for(const c in CODON)(CODS[CODON[c]]=CODS[CODON[c]]||[]).push(c);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const TC={A:'T',U:'A',G:'C',C:'G'};
+const tmpl=m=>[...m].map(n=>TC[n]).join('');
+const cs=l=>l.map(a=>N3[a]).join(' – ');
+function aaOf(s){const t=tr(toM(s));return{aa:t.o.filter(x=>x.a!=='*').map(x=>x.a),st:t.st,rest:t.rest,n:t.o.length}}
+function mkChain(len,stop,lv,pts){
+  const l=[];for(let i=0;i<len;i++)l.push(rnd(AAL));
+  return{lv,pts,text:`Hãy ghép mạch DNA tạo chuỗi: ${cs(l)}${stop?' rồi mã kết thúc STOP':''}`,
+    ans:()=>l.map(a=>tmpl(rnd(CODS[a]))).join('')+(stop?tmpl(rnd(CODS['*'])):''),
+    check:s=>{const r=aaOf(s);const ok=r.aa.join()===l.join()&&r.rest===0&&(!stop||r.st);
+      return[ok,`Bạn ghép ra: ${r.aa.length?cs(r.aa):'(chưa có axit amin)'}${r.st?' ■ STOP':''}${r.rest?` (dư ${r.rest} nu)`:''}`]}};
+}
+const POOL={
+ 'Dễ':[
+  ()=>({lv:'Dễ',pts:10,text:'Hãy ghép mạch DNA tạo mã kết thúc STOP (đúng 3 thẻ).',ans:()=>tmpl(rnd(CODS['*'])),check:s=>[s.length===3&&aaOf(s).st,`Bạn ghép: ${s} → mRNA ${toM(s)}`]}),
+  ()=>mkChain(1,0,'Dễ',10),()=>mkChain(2,0,'Dễ',10)],
+ 'Trung bình':[
+  ()=>mkChain(3,0,'Trung bình',20),()=>mkChain(3,1,'Trung bình',20),
+  ()=>{const ref='TACACCGTA';return{lv:'Trung bình',pts:20,ref,text:'Gen chuẩn đang ở trên bàn. Hãy thay đúng 1 nucleotide để tạo đột biến vô nghĩa (xuất hiện mã kết thúc sớm).',ans:()=>'TACATCGTA',check:s=>{const d=diff(ref,s);return[d.type==='sub'&&d.s.length===1&&aaOf(s).st,`Bạn ghép: ${s}`]}}}],
+ 'Khó':[
+  ()=>mkChain(5,0,'Khó',30),()=>mkChain(4,1,'Khó',30),
+  ()=>{const ref='TACCACGTA',exp='TACCTCGTA';return{lv:'Khó',pts:30,ref,text:'Gen chuẩn có bộ ba CAC (Val). Hãy tạo đột biến gây bệnh Hồng cầu hình liềm (Sickle Cell).',ans:()=>exp,check:s=>[s===exp,`Bạn ghép: ${s}`]}},
+  ()=>{const ref='TACCACGTAGGT';return{lv:'Khó',pts:30,ref,text:'Hãy rút đúng 1 thẻ khỏi Gen chuẩn để tạo đột biến mất gây dịch khung đọc mã.',ans:()=>ref.slice(0,3)+ref.slice(4),check:s=>{const d=diff(ref,s);return[d.type==='del'&&d.n===1,`Bạn ghép: ${s} (${s.length} nu, Gen chuẩn ${ref.length} nu)`]}}}]
+};
+function gUpd(){const e=$('gLive');if(e)e.innerHTML=S.seq?chips(S.seq):'<span class="msg">Chưa có thẻ nào…</span>'}
+function gStats(){$('gT').textContent=G.t+'s';$('gS').textContent=G.score;$('gK').textContent=G.streak;$('gR').textContent=G.round}
+function gNext(){
+  let c,k=0;
+  do{c=rnd(POOL[rnd(Object.keys(POOL))])();k++}while(c.text===G.last&&k<12);
+  G.cur=c;G.last=c.text;G.ct=0;G.round++;
+  const cl=c.lv==='Dễ'?'':c.lv==='Khó'?' kh':' tb';
+  $('gLv').innerHTML=`<span class="lv${cl}">${c.lv} · ${c.pts}đ</span>`;
+  $('gQ').textContent=c.text;
+  $('gRef').innerHTML=c.ref?chips(c.ref):'';
+  gStats();
+}
+function gBest(){let b=0;try{b=+localStorage.getItem('bc_best')||0}catch(e){}$('gBest').textContent=b?'Điểm cao nhất: '+b:''}
+$('gStart').onclick=()=>{
+  Object.assign(G,{on:true,t:0,ct:0,score:0,streak:0,round:0,ok:0,n:0,last:''});
+  $('gFb').innerHTML='';
+  $('gStart').disabled=true;['gCheck','gSkip','gEnd'].forEach(i=>$(i).disabled=false);
+  clearInterval(G.iv);G.iv=setInterval(()=>{G.t++;G.ct++;gStats()},1000);
+  gNext();
+};
+$('gCheck').onclick=()=>{
+  if(!G.on)return;
+  const s=S.seq,c=G.cur;
+  if(!s){$('gFb').innerHTML=box('','⚠ Chưa có thẻ nào',['Hãy quét thẻ trên bàn (hoặc nhập tay chuỗi) rồi kiểm tra lại.']);return}
+  let ok=false,info='';
+  if(s.includes('U')){info='Mạch khuôn phải là DNA (A, T, G, C), không dùng thẻ U.'}
+  else{const r=c.check(s);ok=r[0];info=r[1]}
+  G.n++;
+  if(ok){
+    const tb=Math.max(0,10-Math.floor(G.ct/6)),sb=Math.min(G.streak,5)*2,p=c.pts+tb+sb;
+    G.score+=p;G.streak++;G.ok++;
+    $('gFb').innerHTML=box('ok','✓ Chính xác! +'+p+' điểm',[`Cơ bản ${c.pts} + nhanh ${tb} + chuỗi đúng ${sb}`,info]);
+  }else{
+    G.streak=0;
+    $('gFb').innerHTML=box('','✗ Chưa đúng',[info,`Đáp án mẫu: <b>${c.ans()}</b>`]);
+  }
+  gNext();
+};
+$('gSkip').onclick=()=>{
+  if(!G.on)return;
+  G.score=Math.max(0,G.score-5);G.streak=0;G.n++;
+  $('gFb').innerHTML=box('','⏭ Đã bỏ qua (−5 điểm)',[`Đáp án mẫu: <b>${G.cur.ans()}</b>`]);
+  gNext();
+};
+$('gEnd').onclick=()=>{
+  if(!G.on)return;
+  clearInterval(G.iv);G.on=false;
+  $('gStart').disabled=false;$('gStart').textContent='Chơi lại';['gCheck','gSkip','gEnd'].forEach(i=>$(i).disabled=true);
+  let b=0;try{b=+localStorage.getItem('bc_best')||0;if(G.score>b){b=G.score;localStorage.setItem('bc_best',b)}}catch(e){}
+  $('gFb').innerHTML=box('ok','🏁 Kết thúc ván',[`Điểm: <b>${G.score}</b> · Đúng ${G.ok}/${G.n} · Thời gian ${G.t}s`,b?`Điểm cao nhất: ${b}`:'']);
+  $('gLv').innerHTML='';$('gQ').textContent='Nhấn “Chơi lại” để bắt đầu ván mới.';$('gRef').innerHTML='';
+  gBest();
+};
+gBest();
+
+// ===== Game v2: 3 chế độ chơi =====
+const MODES={
+ 1:'Cho chuỗi amino acid mục tiêu. Xếp mạch khuôn DNA 3’ → 5’ tương ứng, quét camera rồi bấm kiểm tra.',
+ 2:'Cho đoạn DNA bị đột biến (kèm bệnh lý/hậu quả) và protein khỏe mạnh cần đạt. Xếp lại đoạn DNA đã sửa đúng để “chữa bệnh”.',
+ 3:'Cho mạch DNA 5’ → 3’. Xếp thật nhanh mạch bổ sung 3’ → 5’. Cả ván chỉ có 30 giây, càng nhanh càng nhiều điểm!'};
+const [E1,M1,H1]=Object.values(POOL);
+const P1=[[E1[0],E1[1],E1[2]],[M1[0],M1[1]],[H1[0],H1[1]]];
+function mkDoc(lv,pts,name,healthy,mutated){
+  const ph=tr(toM(healthy)),pm=tr(toM(mutated));
+  return{lv,pts,ref:mutated,refLbl:'DNA bị đột biến (3’ → 5’)',
+    text:`🩺 ${name}. Protein hiện tại: ${chain(pm)||'—'}. Protein khỏe mạnh cần đạt: ${chain(ph)}. Hãy xếp lại đoạn DNA đã sửa đúng.`,
+    ans:()=>healthy,
+    check:s=>{const r=tr(toM(s));return[chain(r)===chain(ph)&&r.rest===ph.rest,`Bạn ghép: ${s} → ${chain(r)||'(trống)'}`]}};
+}
+const P2=[
+ [()=>mkDoc('Dễ',10,'Đột biến vô nghĩa: xuất hiện mã kết thúc sớm, protein bị cắt cụt',/*healthy*/'TACACCGTA','TACATCGTA'),
+  ()=>mkDoc('Dễ',10,'Đột biến nhầm nghĩa: một axit amin bị thay đổi','TACCCCTCG','TACCTCTCG')],
+ [()=>mkDoc('Trung bình',20,'Đột biến mất 1 nucleotide: dịch khung đọc mã','TACCACGTAGGT','TACACGTAGGT'),
+  ()=>mkDoc('Trung bình',20,'Đột biến thêm 1 nucleotide: dịch khung đọc mã','TACGGTCAA','TACGGGTCAA')],
+ [()=>mkDoc('Khó',30,'Bệnh Hồng cầu hình liềm (Sickle Cell): Glu bị thay bằng Val trên β-globin','TGAGGACTC','TGAGGACAC'),
+  ()=>mkDoc('Khó',30,'Bệnh Xơ nang (Cystic Fibrosis, mô phỏng): mất axit amin Phe','TAGTAGAAACCA','TAGTAGCCA')]
+];
+function mkRefl(){
+  const len=Math.min(8,3+Math.floor(G.ok/3));
+  let s,k=0;do{s=Array.from({length:len},()=>rnd([...'ATGC'])).join('');k++}while(s===G.lastS&&k<20);
+  G.lastS=s;
+  const exp=[...s].map(n=>({A:'T',T:'A',G:'C',C:'G'}[n])).join('');
+  return{lv:'Phản xạ',pts:10+len,ref:s,refLbl:'Mạch gốc 5’ → 3’',
+    text:`Xếp mạch bổ sung 3’ → 5’ (${len} thẻ) thật nhanh!`,
+    ans:()=>exp,check:t=>[t===exp,`Bạn ghép: 3’-${t}-5’`]};
+}
+function gStats(){
+  $('gT').textContent=(G.mode===3?Math.max(0,30-G.t):G.t)+'s';
+  $('gS').textContent=G.score;$('gK').textContent=G.streak;$('gR').textContent=G.round;
+}
+function gBest(){
+  let b=0;try{b=+localStorage.getItem('bc_best_'+(G.mode||1))||0}catch(e){}
+  $('gBest').textContent=b?'Điểm cao nhất của chế độ này: '+b:'';
+}
+function gNext(){
+  let c,k=0;
+  if(G.mode===3)c=mkRefl();
+  else{const P=G.mode===1?P1:P2;do{c=rnd(rnd(P))();k++}while(c.text===G.last&&k<12)}
+  G.cur=c;G.last=c.text;G.ct=0;G.round++;
+  const cl=c.pts>=30?' kh':c.pts>10?' tb':'';
+  $('gLv').innerHTML=`<span class='lv${cl}'>${c.lv} · ${c.pts}đ</span>`;
+  $('gQ').textContent=c.text;
+  $('gRefL').textContent=c.ref?c.refLbl:'';
+  $('gRef').innerHTML=c.ref?chips(c.ref):'';
+  gStats();
+}
+function setMode(m){
+  if(G.on)return;
+  G.mode=m;
+  [1,2,3].forEach(i=>$('m'+i).classList.toggle('on',i===m));
+  $('mDesc').textContent=MODES[m];
+  $('gStart').textContent='Bắt đầu';
+  $('gLv').innerHTML='';$('gRef').innerHTML='';$('gRefL').textContent='';
+  $('gQ').textContent='Nhấn “Bắt đầu” để vào đấu trường.';
+  $('gT').textContent=(m===3?30:0)+'s';
+  gBest();
+}
+[1,2,3].forEach(i=>{$('m'+i).onclick=()=>setMode(i)});
+$('gStart').onclick=()=>{
+  Object.assign(G,{on:true,t:0,ct:0,score:0,streak:0,round:0,ok:0,n:0,last:'',lastS:''});
+  $('gFb').innerHTML='';
+  $('gStart').disabled=true;['gCheck','gSkip','gEnd'].forEach(i=>$(i).disabled=false);
+  [1,2,3].forEach(i=>$('m'+i).disabled=true);
+  clearInterval(G.iv);
+  G.iv=setInterval(()=>{G.t++;G.ct++;gStats();if(G.mode===3&&G.t>=30)gFinish(true)},1000);
+  gNext();
+};
+$('gCheck').onclick=()=>{
+  if(!G.on)return;
+  const s=S.seq,c=G.cur;
+  if(!s){$('gFb').innerHTML=box('','⚠ Chưa có thẻ nào',['Hãy quét thẻ trên bàn (hoặc nhập tay chuỗi) rồi kiểm tra lại.']);return}
+  let ok=false,info='';
+  if(s.includes('U')){info='Mạch khuôn phải là DNA (A, T, G, C), không dùng thẻ U.'}
+  else{const r=c.check(s);ok=r[0];info=r[1]}
+  G.n++;
+  if(ok){
+    const tb=G.mode===3?Math.max(0,10-G.ct):Math.max(0,10-Math.floor(G.ct/6)),sb=Math.min(G.streak,5)*2,p=c.pts+tb+sb;
+    G.score+=p;G.streak++;G.ok++;celebrate();
+    $('gFb').innerHTML=box('ok','✓ '+(G.mode===2?'Đã chữa khỏi!':'Chính xác!')+' +'+p+' điểm',[`Cơ bản ${c.pts} + tốc độ ${tb} + chuỗi đúng ${sb}`,info]);
+  }else{
+    G.streak=0;
+    $('gFb').innerHTML=box('','✗ Chưa đúng',[info,`Đáp án mẫu: <b>${c.ans()}</b>`]);
+  }
+  gNext();
+};
+$('gSkip').onclick=()=>{
+  if(!G.on)return;
+  G.score=Math.max(0,G.score-5);G.streak=0;G.n++;
+  $('gFb').innerHTML=box('','⏭ Đã bỏ qua (−5 điểm)',[`Đáp án mẫu: <b>${G.cur.ans()}</b>`]);
+  gNext();
+};
+function gFinish(auto){
+  if(!G.on)return;
+  clearInterval(G.iv);G.on=false;
+  $('gStart').disabled=false;$('gStart').textContent='Chơi lại';
+  ['gCheck','gSkip','gEnd'].forEach(i=>$(i).disabled=true);
+  [1,2,3].forEach(i=>$('m'+i).disabled=false);
+  let b=0;const key='bc_best_'+G.mode;
+  try{b=+localStorage.getItem(key)||0;if(G.score>b){b=G.score;localStorage.setItem(key,b)}}catch(e){}
+  $('gFb').innerHTML=box('ok',(auto?'⏰ Hết giờ!':'🏁 Kết thúc ván'),[`Điểm: <b>${G.score}</b> · Đúng ${G.ok}/${G.n} · Thời gian ${G.t}s`,b?`Điểm cao nhất của chế độ này: ${b}`:'']);
+  $('gLv').innerHTML='';$('gRef').innerHTML='';$('gRefL').textContent='';
+  $('gQ').textContent='Chọn chế độ và nhấn “Chơi lại” để bắt đầu ván mới.';
+  gBest();
+}
+$('gEnd').onclick=()=>gFinish(false);
+G.mode=1;setMode(1);
+
+// ===== 1) Đọc tên Amino Acid (Web Speech API) =====
+const FULL={F:'Phenylalanine',L:'Leucine',S:'Serine',Y:'Tyrosine',C:'Cysteine',W:'Tryptophan',P:'Proline',H:'Histidine',Q:'Glutamine',R:'Arginine',I:'Isoleucine',M:'Methionine',T:'Threonine',N:'Asparagine',K:'Lysine',V:'Valine',A:'Alanine',D:'Aspartic acid',E:'Glutamic acid',G:'Glycine'};
+$('bSpeak').onclick=()=>{
+  const seq=S.seq,pf=$('protFull');
+  if(!seq||(seq.includes('U')&&seq.includes('T'))){pf.textContent='Chưa có chuỗi hợp lệ để đọc.';return}
+  const t=tr(toM(seq)),names=t.o.filter(x=>x.a!=='*').map(x=>FULL[x.a]);
+  if(t.st)names.push('Stop codon');
+  if(!names.length){pf.textContent='Chưa có axit amin nào để đọc (cần ít nhất 3 nucleotide).';return}
+  pf.textContent=names.join(' – ');
+  if(!('speechSynthesis' in window)){pf.textContent+='  (Trình duyệt không hỗ trợ phát âm.)';return}
+  speechSynthesis.cancel();
+  const vs=speechSynthesis.getVoices(),v=vs.find(x=>/^en[-_]US/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));
+  names.forEach(n=>{const u=new SpeechSynthesisUtterance(n);u.lang='en-US';u.rate=.8;if(v)u.voice=v;speechSynthesis.speak(u)});
+};
+
+// ===== 2) Âm thanh ting-ting & pháo hoa =====
+let AC=null;
+function ting(){
+  try{
+    AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended')AC.resume();
+    [[880,0],[1318.5,.17]].forEach(a=>{
+      const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+a[1];
+      o.type='sine';o.frequency.value=a[0];
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.25,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.5);
+      o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.55);
+    });
+  }catch(e){}
+}
+function confetti(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const c=document.createElement('canvas');
+  c.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:70';
+  const W=c.width=innerWidth,H=c.height=innerHeight;document.body.appendChild(c);
+  const x=c.getContext('2d'),cols=['#10b981','#34d399','#fbbf24','#f472b6','#60a5fa','#a78bfa'];
+  const P=Array.from({length:70},()=>({x:W/2+(Math.random()-.5)*W*.4,y:H*.35,vx:(Math.random()-.5)*9,vy:-Math.random()*9-3,s:4+Math.random()*5,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[Math.random()*6|0]}));
+  const t0=performance.now();
+  (function f(t){
+    const e=t-t0;x.clearRect(0,0,W,H);
+    P.forEach(p=>{p.vy+=.25;p.x+=p.vx;p.y+=p.vy;p.vx*=.99;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.globalAlpha=Math.max(0,1-e/2200);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()});
+    if(e<2200)requestAnimationFrame(f);else c.remove();
+  })(t0);
+}
+function celebrate(){ting();confetti()}
+
+// ===== 3) Thẻ Chứng Nhận Thành tích (≥ 30 điểm, hiện khi kết thúc ván) =====
+const MN={1:'Tổng hợp Protein',2:'Bác sĩ Sửa chữa Đột biến',3:'Phản xạ Nguyên tắc Bổ sung'};
+function showCert(){
+  let m=$('cert');
+  if(!m){
+    m=document.createElement('div');m.id='cert';m.className='modal';
+    m.innerHTML=`<div class='certw'><input id='cName' maxlength='28' placeholder='Nhập tên của bạn'><div class='cert'><div class='ce'>🧬</div><div class='ct1'>BIOCODE STUDIO</div><div class='ct2'>THẺ CHỨNG NHẬN</div><div class='ct3'>Nhà Giải Mã Gen BioCode</div><div class='cw' id='cWho'></div><div class='cs' id='cStars'></div><div class='cd2' id='cInfo'></div><div class='chips s' style='justify-content:center;min-height:0'>${chips('ATGCCGTA')}</div><div class='cdt' id='cDate'></div></div><p class='msg' style='text-align:center;margin:0'>Chụp màn hình để lưu kỷ niệm 📸</p><button id='cClose' class='dim'>Đóng</button></div>`;
+    document.body.appendChild(m);
+    $('cName').oninput=e=>{const n=e.target.value.trim();$('cWho').textContent=n||'Tên của bạn';try{localStorage.setItem('bc_name',e.target.value)}catch(_){}};
+    $('cClose').onclick=()=>{m.style.display='none'};
+  }
+  let nm='';try{nm=localStorage.getItem('bc_name')||''}catch(_){}
+  $('cName').value=nm;$('cWho').textContent=nm.trim()||'Tên của bạn';
+  $('cStars').textContent=G.score>=100?'⭐⭐⭐':G.score>=60?'⭐⭐':'⭐';
+  $('cInfo').innerHTML=`Điểm: <b>${G.score}</b> · Đúng ${G.ok}/${G.n} · ${G.t}s<br>Chế độ: ${MN[G.mode]}`;
+  $('cDate').textContent=new Date().toLocaleDateString('vi-VN');
+  m.style.display='flex';
+  celebrate();
+}
+{const _f=gFinish;gFinish=function(a){const w=G.on;_f(a);if(w&&G.score>=30)setTimeout(showCert,500)}}
+
+// ===== 3D Viewer (Canvas 2D tự dựng, không cần thư viện/mạng) =====
+const T3={mode:'dna',yaw:.6,pitch:-.2,zoom:1,k:50,items:[],ptr:new Map(),pd:0};
+const cv3=$('c3'),CMP={A:'T',T:'A',G:'C',C:'G',U:'A'};
+const AAC={A:'#f59e0b',V:'#f59e0b',L:'#f59e0b',I:'#f59e0b',M:'#f59e0b',F:'#f59e0b',W:'#f59e0b',P:'#f59e0b',G:'#f59e0b',S:'#38bdf8',T:'#38bdf8',C:'#38bdf8',Y:'#38bdf8',N:'#38bdf8',Q:'#38bdf8',K:'#a78bfa',R:'#a78bfa',H:'#a78bfa',D:'#f472b6',E:'#f472b6'};
+const S3=(p,r,c,l,hl,dk)=>({t:'s',p,r,c,l,hl,dk});
+const L3=(a,b,w,c,al)=>({t:'l',a,b,w,c,al:al||1});
+const dot=(c,t)=>`<span><b style='color:${c}'>●</b> ${t}</span>`;
+function sickleInfo(){
+  const r=S.ref,c=S.seq;
+  if(!r||!c||r.includes('U')||c.includes('U'))return null;
+  const d=diff(r,c);
+  if(d.type!=='sub'||d.s.length!==1)return null;
+  const i=d.s[0],k=Math.floor(i/3);
+  return(r.substr(k*3,3)==='CAC'&&c.substr(k*3,3)==='CTC')?{pos:i,codon:k}:null;
+}
+function t3Build(){
+  const seq=S.seq,it=[];let cap='',lg='',warn=false;
+  if(!seq){cap='Chưa có thẻ nào để dựng mô hình.'}
+  else if(seq.includes('U')&&seq.includes('T')){cap='Lẫn thẻ T và U nên chưa dựng được mô hình.'}
+  else if(T3.mode==='dna'){
+    const n=Math.min(seq.length,80),sk=sickleInfo(),R=1,rise=.42,tw=Math.PI/5;
+    let pa=null,pb=null;
+    for(let i=0;i<n;i++){
+      const th=i*tw,y=(i-(n-1)/2)*rise;
+      const a=[Math.cos(th)*R,y,Math.sin(th)*R],b=[-a[0],y,-a[2]];
+      const ma=[a[0]*.45,y,a[2]*.45],mb=[-ma[0],y,-ma[2]];
+      const n1=seq[i],n2=CMP[n1],hl=!!sk&&i===sk.pos;
+      it.push(L3(a,ma,.1,COL[n1]),L3(b,mb,.1,COL[n2]),L3(ma,mb,.05,'#e2e8f0',.8));
+      if(pa){it.push(L3(pa,a,.09,'#64748b'),L3(pb,b,.09,'#64748b'))}
+      it.push(S3(a,.13,'#94a3b8'),S3(b,.13,'#94a3b8'),S3(ma,.26,COL[n1],n1,hl),S3(mb,.26,COL[n2],n2,hl));
+      pa=a;pb=b;
+    }
+    lg=['A','T','G','C'].concat(seq.includes('U')?['U']:[]).map(x=>dot(COL[x],x)).join('')+dot('#94a3b8','khung đường-phosphate');
+    cap=`Xoắn kép ${n} cặp base: mạch quét ${seq.includes('U')?'(mRNA)':'3’ → 5’'} và mạch bổ sung (A–T, G–C), 10 cặp base mỗi vòng xoắn. Kéo để xoay 360°, chụm 2 ngón để phóng to/thu nhỏ.`;
+    if(sk){warn=true;cap+=' ⚠ Cặp base bị đột biến (CTC → CAC) được khoanh đỏ.'}
+  }else{
+    const t=tr(toM(seq)),aa=t.o.filter(x=>x.a!=='*').map(x=>x.a),m=aa.length,sk=sickleInfo(),k=sk?Math.min(sk.codon,m-1):-1;
+    if(!m){cap='Cần ít nhất một bộ ba mã hóa axit amin (không bắt đầu bằng mã kết thúc) để dựng protein.'}
+    else{
+      const P=[];
+      for(let i=0;i<m;i++){
+        let x=Math.cos(i*1.745),z=Math.sin(i*1.745),y=(i-(m-1)/2)*.65;
+        if(k>=0&&i>=k){const j=i-k;x+=.28*j*Math.cos(j*.9)+.1*j;z+=.25*j*Math.sin(j*1.3);y-=.12*j}
+        P.push([x,y,z]);
+      }
+      for(let i=0;i+4<m;i++){if(k>=0&&i+4>=k)continue;it.push(L3(P[i],P[i+4],.035,'#94a3b8',.55))}
+      for(let i=0;i+1<m;i++)it.push(L3(P[i],P[i+1],.12,'#e2e8f0'));
+      for(let i=0;i<m;i++){
+        const bad=k>=0,c=bad?(i%2?'#ef4444':'#dc2626'):(AAC[aa[i]]||'#94a3b8');
+        it.push(S3(P[i],.42*(i===k?1.35:1),c,aa[i],i===k,bad));
+      }
+      lg=bad0(k)?dot('#ef4444','Protein đột biến (HbS)'):dot('#f59e0b','Kỵ nước')+dot('#38bdf8','Phân cực')+dot('#a78bfa','Tích điện (+)')+dot('#f472b6','Tích điện (−)');
+      lg+=dot('#e2e8f0','Liên kết peptit');
+      cap=`${m} axit amin · ${m-1} liên kết peptit (đường trắng) · cấu trúc bậc 2 xoắn α (≈3,6 aa mỗi vòng; đường mảnh = liên kết hydro i → i+4). Kéo để xoay, chụm 2 ngón để zoom.`;
+      if(k>=0){warn=true;cap=`⚠ Phát hiện đột biến Hồng cầu hình liềm (CTC → CAC): protein chuyển đỏ, mất xoắn α và biến dạng từ axit amin thứ ${k+1}.`}
+    }
+  }
+  T3.items=it;
+  let ext=1;it.forEach(o=>(o.t==='s'?[o.p]:[o.a,o.b]).forEach(p=>{ext=Math.max(ext,Math.hypot(p[0],p[1],p[2])+.5)}));
+  T3.k=Math.min(60,115/ext);
+  $('n3').textContent=cap;$('n3').style.color=warn?'#f87171':'';
+  $('lg3').innerHTML=lg;
+}
+function bad0(k){return k>=0}
+function t3Rot(p){
+  const cy=Math.cos(T3.yaw),sy=Math.sin(T3.yaw),cp=Math.cos(T3.pitch),sp=Math.sin(T3.pitch);
+  const x=p[0]*cy+p[2]*sy,z=-p[0]*sy+p[2]*cy,y=p[1];
+  return[x,y*cp-z*sp,y*sp+z*cp];
+}
+function t3Draw(){
+  const cv=cv3;if(!cv.offsetParent)return;
+  const dpr=Math.min(window.devicePixelRatio||1,2),W=cv.clientWidth,H=cv.clientHeight;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+  const K=T3.k*T3.zoom,F=520,cx=W/2,cy=H/2;
+  const pr=q=>{const s=F/(F+q[2]*K);return[cx+q[0]*K*s,cy-q[1]*K*s,s]};
+  const out=T3.items.map(o=>{
+    if(o.t==='s'){const q=t3Rot(o.p);return{o,q,z:q[2]}}
+    const a=t3Rot(o.a),b=t3Rot(o.b);return{o,a,b,z:(a[2]+b[2])/2};
+  });
+  out.sort((p1,p2)=>p2.z-p1.z);
+  x.lineCap='round';x.textAlign='center';x.textBaseline='middle';
+  out.forEach(e=>{
+    const o=e.o;
+    if(o.t==='l'){
+      const a=pr(e.a),b=pr(e.b);
+      x.globalAlpha=o.al;x.strokeStyle=o.c;x.lineWidth=Math.max(1,o.w*K*(a[2]+b[2])/2);
+      x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke();x.globalAlpha=1;
+    }else{
+      const p=pr(e.q),r=Math.max(1.5,o.r*K*p[2]);
+      x.fillStyle=o.c;x.beginPath();x.arc(p[0],p[1],r,0,7);x.fill();
+      x.fillStyle='rgba(255,255,255,.3)';x.beginPath();x.arc(p[0]-r*.3,p[1]-r*.3,r*.4,0,7);x.fill();
+      if(o.hl){x.strokeStyle='#ef4444';x.lineWidth=2.5;x.beginPath();x.arc(p[0],p[1],r+4,0,7);x.stroke()}
+      if(o.l&&r>7){x.fillStyle=o.dk?'#fff':'#0b1220';x.font=`700 ${Math.round(r*1.05)}px system-ui,sans-serif`;x.fillText(o.l,p[0],p[1]+1)}
+    }
+  });
+}
+const rm3=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function t3Loop(){requestAnimationFrame(t3Loop);if(!T3.ptr.size&&!rm3)T3.yaw+=.006;t3Draw()}
+function t3Dist(){const p=[...T3.ptr.values()];return p.length===2?Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]):0}
+cv3.addEventListener('pointerdown',e=>{try{cv3.setPointerCapture(e.pointerId)}catch(_){}T3.ptr.set(e.pointerId,[e.clientX,e.clientY]);T3.pd=t3Dist()});
+cv3.addEventListener('pointermove',e=>{
+  const o=T3.ptr.get(e.pointerId);if(!o)return;
+  if(T3.ptr.size===1){T3.yaw+=(e.clientX-o[0])*.01;T3.pitch=Math.max(-1.5,Math.min(1.5,T3.pitch+(e.clientY-o[1])*.01))}
+  T3.ptr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(T3.ptr.size===2){const d=t3Dist();if(T3.pd)T3.zoom=Math.max(.3,Math.min(6,T3.zoom*d/T3.pd));T3.pd=d}
+});
+['pointerup','pointercancel','pointerleave'].forEach(n=>cv3.addEventListener(n,e=>{T3.ptr.delete(e.pointerId);T3.pd=0}));
+cv3.addEventListener('wheel',e=>{e.preventDefault();T3.zoom=Math.max(.3,Math.min(6,T3.zoom*(e.deltaY<0?1.1:.9)))},{passive:false});
+function t3Mode(m){T3.mode=m;$('v3a').classList.toggle('on',m==='dna');$('v3b').classList.toggle('on',m==='prot');t3Build()}
+$('v3a').onclick=()=>t3Mode('dna');$('v3b').onclick=()=>t3Mode('prot');
+$('v3r').onclick=()=>{T3.yaw=.6;T3.pitch=-.2;T3.zoom=1};
+{const _g=gUpd;gUpd=function(){_g();t3Build()}}
+requestAnimationFrame(t3Loop);
+
+// ===== Quét xoay 360° + vạch ngắm =====
+const R360={on:true,seq:'',max:8,lock:null,lastAt:0,full:false};
+function primeAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+function beep(){
+  try{
+    primeAudio();
+    const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;
+    o.type='sine';o.frequency.value=1000;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.2,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.14);
+    o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.16);
+  }catch(e){}
+}
+function flash(){
+  const c=document.querySelector('.cam');
+  c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash');
+  try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+}
+function r360UI(){
+  $('scN').textContent=R360.seq.length;
+  let h=chips(R360.seq);
+  for(let i=R360.seq.length;i<R360.max;i++)h+="<i class='n' style='background:transparent;border:1px dashed #475569;color:#475569'>·</i>";
+  $('scChips').innerHTML=h;
+}
+function scan360(ms,W,H){
+  const now=performance.now(),band=40*W/Math.max(1,ov.clientWidth),cyL=H/2;
+  octx.clearRect(0,0,W,H);
+  octx.font='bold 30px system-ui,sans-serif';octx.textAlign='center';
+  const L=R360.lock;
+  ms.forEach(m=>{
+    const on=Math.abs(m.cy-cyL)<=band;
+    const hot=on&&L&&now-R360.lastAt<450&&m.id===L.id&&Math.hypot(m.cx-L.x,m.cy-L.y)<60;
+    octx.beginPath();m.c.forEach((p,i)=>i?octx.lineTo(p.x,p.y):octx.moveTo(p.x,p.y));octx.closePath();
+    if(hot){octx.fillStyle='rgba(16,185,129,.4)';octx.fill()}
+    octx.lineWidth=on?4:2;octx.strokeStyle=on?'#10b981':'rgba(16,185,129,.4)';octx.stroke();
+    octx.fillStyle=on?'#10b981':'rgba(16,185,129,.6)';
+    octx.fillText(MAP[m.id],m.cx,Math.max(30,Math.min(...m.c.map(p=>p.y))-8));
+  });
+  const cands=ms.filter(m=>Math.abs(m.cy-cyL)<=band).map(m=>({m,side:Math.hypot(m.c[0].x-m.c[1].x,m.c[0].y-m.c[1].y)}));
+  // mảnh vừa ghi nhận còn nằm trong vạch ngắm không? (rời đi ∼3 khung liên tiếp thì mở khóa)
+  if(L){
+    const same=cands.find(o=>o.m.id===L.id&&Math.hypot(o.m.cx-L.x,o.m.cy-L.y)<Math.max(60,L.side*1.2));
+    if(same){L.x=same.m.cx;L.y=same.m.cy;L.miss=0}
+    else if(++L.miss>=3)R360.lock=null;
+  }
+  if(R360.seq.length>=R360.max||R360.lock||now-R360.lastAt<1200||!cands.length)return;
+  cands.sort((a,b)=>Math.abs(a.m.cy-cyL)-Math.abs(b.m.cy-cyL));
+  const o=cands[0];
+  R360.seq+=MAP[o.m.id];R360.lastAt=now;
+  R360.lock={id:o.m.id,x:o.m.cx,y:o.m.cy,side:o.side,miss:0};
+  beep();flash();show(R360.seq);r360UI();
+  $('scMsg').textContent=`Tầng ${R360.seq.length}/${R360.max}: ${MAP[o.m.id]}. Xoay tiếp sang tầng kế.`;
+  if(R360.seq.length>=R360.max){
+    R360.full=true;setTimeout(ting,250);
+    $('scMsg').textContent=`Đủ ${R360.max} tầng! Bấm “Hoàn tất & Dịch mã”.`;
+  }
+}
+function setScanMode(on){
+  R360.on=on;R360.lock=null;
+  $('smA').classList.toggle('on',on);$('smB').classList.toggle('on',!on);
+  $('aim').style.display=on?'block':'none';
+  $('sc360').style.display=on?'':'none';
+  if(on){show(R360.seq,true);r360UI()}
+}
+$('smA').onclick=()=>setScanMode(true);
+$('smB').onclick=()=>setScanMode(false);
+$('bCam').addEventListener('click',primeAudio);
+$('scMax').onchange=e=>{
+  R360.max=Math.max(3,Math.min(8,+e.target.value||8));e.target.value=R360.max;
+  if(R360.seq.length>R360.max){R360.seq=R360.seq.slice(0,R360.max);show(R360.seq,true)}
+  R360.full=R360.seq.length>=R360.max;r360UI();
+};
+$('bMan').addEventListener('click',()=>{R360.seq=S.seq.slice(0,R360.max);R360.lock=null;r360UI()});
+$('bRst').onclick=()=>{
+  R360.seq='';R360.lock=null;R360.lastAt=0;R360.full=false;
+  if(S.running&&S.frozen){S.frozen=false;v.play();$('bFreeze').textContent='Chốt mạch';requestAnimationFrame(tick)}
+  show('',true);r360UI();
+  $('scMsg').textContent='Đã xóa chuỗi. Hãy quét lại từ đỉnh mô hình.';
+};
+$('bDone').onclick=()=>{
+  if(R360.seq.length<3){$('scMsg').textContent='Cần quét ít nhất 3 tầng nucleotide trước khi dịch mã.';return}
+  if(S.running&&!S.frozen){S.frozen=true;v.pause();$('bFreeze').textContent='Tiếp tục quét'}
+  show(R360.seq,true);tab(1);
+  $('scMsg').textContent=`Đã chốt ${R360.seq.length}/${R360.max} tầng: ${R360.seq}. Đang hiển thị dịch mã và mô hình 3D bên dưới.`;
+  setTimeout(()=>$('cod').scrollIntoView({behavior:'smooth',block:'center'}),80);
+};
+// ===== Giới hạn 6–8 nu: phần dư, thống kê, ngân hàng câu hỏi =====
+function hb(s){
+  let a=0,t=0,g=0,c=0,u=0;
+  for(const n of s){if(n==='A')a++;else if(n==='T')t++;else if(n==='G')g++;else if(n==='C')c++;else if(n==='U')u++}
+  return{a,t,g,c,u,H:2*(a+t+u)+3*(g+c)};
+}
+function tailStats(){
+  const seq=S.seq,c=hb(seq),rb=$('restBox');
+  $('stN').textContent=seq.length;$('stA').textContent=c.a;$('stT').textContent=c.t;$('stG').textContent=c.g;$('stC').textContent=c.c;
+  $('stU').textContent=c.u;$('stUw').style.display=c.u?'':'none';
+  if(!seq){$('stH').innerHTML='';rb.innerHTML='';return}
+  const at=c.a+c.t+c.u,gc=c.g+c.c;
+  $('stH').innerHTML=`Liên kết Hydro: <b style='color:#10b981'>H = 2A + 3G = 2×${at} + 3×${gc} = ${c.H}</b><br>A, G tính cả 2 mạch (A = T = ${at}, G = C = ${gc}) vì mạch quét ghép với mạch bổ sung: A–T có 2, G–C có 3 liên kết. Gen 2 mạch có 2N = ${2*seq.length} nucleotide.${seq.length>8?"<br><span style='color:#f87171'>⚠ Vượt quá 8 nucleotide của bộ mô hình (tối đa 16 mảnh).</span>":''}`;
+  if(seq.includes('U')&&seq.includes('T')){rb.innerHTML='';return}
+  const t=tr(toM(seq)),used=t.o.length*3,rem=seq.length-used;
+  const parts=[];for(let i=0;i<seq.length;i+=3)parts.push(seq.substr(i,3));
+  let h=`<div class='msg' style='margin-top:8px'>Tách bộ ba (mạch quét): ${parts.map(p=>p.length===3?`<b style='color:#e2e8f0'>${p}</b>`:`<b style='color:#fbbf24'>${p}</b>`).join(' | ')}</div>`;
+  if(rem>0&&!t.st)h+=`<div class='rest'>⚠ <b>Dư ${rem} nucleotide (chưa đủ 1 bộ ba mã hóa)</b><div class='chips s'>${chips(seq.slice(used))}</div></div>`;
+  else if(rem>0&&t.st)h+=`<div class='rest'>■ Gặp mã kết thúc: ${rem} nucleotide còn lại nằm sau mã STOP nên không được dịch.<div class='chips s'>${chips(seq.slice(used))}</div></div>`;
+  else if(used>0)h+=`<div class='msg' style='color:#10b981'>✓ Chia hết thành ${t.o.length} bộ ba hoàn chỉnh.</div>`;
+  rb.innerHTML=h;
+}
+{const _h=gUpd;gUpd=function(){_h();tailStats()}}
+
+function mkP2(T,lv,pts){
+  const l=[rnd(AAL),rnd(AAL)],d=T-6;
+  return{lv,pts,text:`Hãy ghép mạch DNA ${T} nucleotide tạo chuỗi: ${cs(l)}${d?` (${d} nu cuối là nucleotide dư, chưa đủ 1 bộ ba)`:''}`,
+    ans:()=>l.map(a=>tmpl(rnd(CODS[a]))).join('')+Array.from({length:d},()=>rnd([...'ATGC'])).join(''),
+    check:s=>{const r=aaOf(s);return[s.length===T&&r.aa.join()===l.join()&&!r.st&&r.rest===d,`Bạn ghép ${s.length} nu → ${r.aa.length?cs(r.aa):'(chưa có axit amin)'}${r.st?' ■ STOP':''}${r.rest?` · dư ${r.rest} nu`:''}`]}};
+}
+function mkStop(T,lv,pts){
+  const a=rnd(AAL);
+  return{lv,pts,text:`Hãy ghép mạch DNA ${T} nucleotide tạo chuỗi: ${N3[a]} rồi mã kết thúc STOP${T>6?` (${T-6} nu cuối nằm sau mã STOP nên không được dịch)`:''}`,
+    ans:()=>tmpl(rnd(CODS[a]))+tmpl(rnd(CODS['*']))+Array.from({length:T-6},()=>rnd([...'ATGC'])).join(''),
+    check:s=>{const r=aaOf(s);return[s.length===T&&r.aa.join()===a&&r.st,`Bạn ghép ${s.length} nu → ${r.aa.length?cs(r.aa):'(chưa có axit amin)'}${r.st?' ■ STOP':''}`]}};
+}
+function mkHyd(hard){
+  const gc=hard?rnd([1,2,6,7]):rnd([2,3,4,5,6]),X=16+gc,at=8-gc,a=1+Math.floor(Math.random()*at);
+  return{lv:hard?'Hydro · Khó':'Hydro · Trung bình',pts:hard?30:20,
+    text:`🔗 Thử thách Liên kết Hydro: lắp chuỗi 8 nucleotide sao cho gen 2 mạch có tổng H = ${X} liên kết Hydro${hard?` và có đúng ${a} nucleotide loại A`:''}. (H = 2A + 3G; cặp A–T có 2, cặp G–C có 3 liên kết)`,
+    ans:()=>{const na=hard?a:Math.ceil(at/2);return[...('A'.repeat(na)+'T'.repeat(at-na)+'G'.repeat(Math.ceil(gc/2))+'C'.repeat(Math.floor(gc/2)))].sort(()=>Math.random()-.5).join('')},
+    check:s=>{const c=hb(s);return[s.length===8&&c.H===X&&(!hard||c.a===a),`Bạn ghép ${s} (${s.length} nu): A=${c.a} T=${c.t} G=${c.g} C=${c.c} → H = ${c.H}`]}};
+}
+function mkDoc(lv,pts,name,healthy,mutated){
+  const ph=tr(toM(healthy)),pm=tr(toM(mutated));
+  return{lv,pts,ref:mutated,refLbl:'DNA bị đột biến (3’ → 5’)',
+    text:`🩺 ${name}. Protein hiện tại: ${chain(pm)||'—'}. Protein khỏe mạnh cần đạt: ${chain(ph)}. Hãy xếp lại đoạn DNA đã sửa đúng (6–8 nucleotide).`,
+    ans:()=>healthy,
+    check:s=>{const r=tr(toM(s));return[s.length>=6&&s.length<=8&&chain(r)===chain(ph)&&r.rest===ph.rest,`Bạn ghép: ${s} → ${chain(r)||'(trống)'}`]}};
+}
+function mkRefl(){
+  const len=Math.min(8,6+Math.floor(G.ok/3));
+  let s,k=0;do{s=Array.from({length:len},()=>rnd([...'ATGC'])).join('');k++}while(s===G.lastS&&k<20);
+  G.lastS=s;
+  const exp=[...s].map(n=>({A:'T',T:'A',G:'C',C:'G'}[n])).join('');
+  return{lv:'Phản xạ',pts:10+len,ref:s,refLbl:'Mạch gốc 5’ → 3’',
+    text:`Xếp mạch bổ sung 3’ → 5’ (${len} thẻ) thật nhanh!`,
+    ans:()=>exp,check:t=>[t===exp,`Bạn ghép: 3’-${t}-5’`]};
+}
+P1.splice(0,P1.length,
+  [()=>mkP2(6,'Dễ',10),()=>mkStop(6,'Dễ',10)],
+  [()=>mkP2(7,'Trung bình',20),()=>mkP2(8,'Trung bình',20),()=>mkHyd(false)],
+  [()=>mkStop(8,'Khó',30),()=>mkHyd(true)]);
+P2.splice(0,P2.length,
+  [()=>mkDoc('Dễ',10,'Đột biến vô nghĩa: xuất hiện mã kết thúc sớm, protein bị cắt cụt','TACACC','TACATC'),
+   ()=>mkDoc('Dễ',10,'Đột biến nhầm nghĩa: một axit amin bị thay đổi','TACCCC','TACCTC')],
+  [()=>mkDoc('Trung bình',20,'Đột biến mất 1 nucleotide: dịch khung đọc mã','TACCACGT','TACACGT'),
+   ()=>mkDoc('Trung bình',20,'Đột biến thêm 1 nucleotide: dịch khung đọc mã','TACGGT','TACAGGT')],
+  [()=>mkDoc('Khó',30,'Bệnh Hồng cầu hình liềm (Sickle Cell): Glu bị thay bằng Val trên β-globin','GGACTCTT','GGACACTT'),
+   ()=>mkDoc('Khó',30,'β-thalassemia (mô phỏng): đột biến vô nghĩa CAG → UAG làm protein bị cắt cụt','TACGTCGT','TACATCGT')]);
+MODES[1]='Cho yêu cầu (chuỗi amino acid hoặc số liên kết Hydro). Xếp mạch khuôn DNA 3’ → 5’ dài 6–8 nucleotide, quét camera rồi bấm kiểm tra.';
+MODES[2]='Cho đoạn DNA bị đột biến (6–8 nu, kèm bệnh lý/hậu quả) và protein khỏe mạnh cần đạt. Xếp lại đoạn DNA đã sửa đúng để “chữa bệnh”.';
+MODES[3]='Cho mạch DNA 5’ → 3’ dài 6–8 nu. Xếp thật nhanh mạch bổ sung 3’ → 5’. Cả ván chỉ có 30 giây!';
+setMode(G.mode||1);
+
+// ===== Quét mô hình đứng xoay tại chỗ: trục ngắm DỌC (±45px) + xếp tầng theo tọa độ Y =====
+R360.tiers=[];R360.hot=0;
+const REV={A:0,T:1,G:2,C:3,U:4};
+const PH360='Nhấn “Bật camera”, đặt mô hình DNA đứng thẳng vào giữa trục ngắm dọc và xoay nhẹ 1 vòng để quét đủ 8 tầng từ trên xuống dưới.';
+const PHH='Nhấn “Bật camera” và hướng camera sau vào hàng thẻ ghép, xếp từ trái sang phải.';
+document.querySelector('#sc360>p.msg').innerHTML='Đặt mô hình DNA <b>đứng thẳng</b> vào giữa <b>trục ngắm dọc</b> (dải đỏ ±45px) rồi xoay nhẹ 1 vòng. Mã nào xoay ra chính diện và đi qua trục sẽ được bắt tự động (bíp + khung xanh nháy). Các tầng được xếp theo vị trí dọc Y: <b>Tầng 1 ở đỉnh → Tầng 8 ở đáy</b>, nên xoay nhanh hay chậm cũng không lộn thứ tự. Ô viền vàng = tầng thấy 2 mã khác nhau (2 mạch), chạm để đổi.';
+function r360Seq(){return R360.tiers.slice().sort((a,b)=>a.y-b.y).map(t=>MAP[t.pick]).join('')}
+function r360UI(){
+  const T=R360.tiers.slice().sort((a,b)=>a.y-b.y);
+  $('scN').textContent=T.length;
+  let h=T.map((t,i)=>{
+    const ch=MAP[t.pick],multi=Object.keys(t.votes).length>1;
+    return `<i class='n' data-i='${R360.tiers.indexOf(t)}' title='Tầng ${i+1}' style='background:${COL[ch]};${multi?'outline:2px solid #fbbf24;cursor:pointer;':''}'>${ch}</i>`;
+  }).join('');
+  for(let i=T.length;i<R360.max;i++)h+="<i class='n' style='background:transparent;border:1px dashed #475569;color:#475569'>·</i>";
+  $('scChips').innerHTML=h;
+}
+function r360Sync(note){
+  const s=r360Seq();
+  if(s!==R360.seq){R360.seq=s;show(s)}
+  r360UI();
+  if(note)$('scMsg').textContent=note;
+}
+function scan360(ms,W,H){
+  const now=performance.now(),band=45*W/Math.max(1,ov.clientWidth),cxL=W/2;
+  octx.clearRect(0,0,W,H);
+  octx.font='bold 30px system-ui,sans-serif';octx.textAlign='center';
+  const hit=[];
+  ms.forEach(m=>{
+    const on=Math.abs(m.cx-cxL)<=band;
+    octx.beginPath();m.c.forEach((p,i)=>i?octx.lineTo(p.x,p.y):octx.moveTo(p.x,p.y));octx.closePath();
+    if(on&&now-R360.hot<450){octx.fillStyle='rgba(16,185,129,.4)';octx.fill()}
+    octx.lineWidth=on?4:2;octx.strokeStyle=on?'#10b981':'rgba(16,185,129,.4)';octx.stroke();
+    octx.fillStyle=on?'#10b981':'rgba(16,185,129,.6)';
+    octx.fillText(MAP[m.id],m.cx,Math.max(30,Math.min(...m.c.map(p=>p.y))-8));
+    if(on)hit.push(m);
+  });
+  let added=null;
+  hit.forEach(m=>{
+    const side=Math.hypot(m.c[0].x-m.c[1].x,m.c[0].y-m.c[1].y),tol=Math.max(14,side*.6);
+    let t=null,bd=1e9;
+    R360.tiers.forEach(x=>{const d=Math.abs(x.y-m.cy);if(d<tol&&d<bd){bd=d;t=x}});
+    if(!t){
+      if(R360.tiers.length>=R360.max)return;
+      t={y:m.cy,n:0,votes:{},pick:m.id,fix:false};R360.tiers.push(t);added=t;
+    }
+    t.y=(t.y*t.n+m.cy)/(t.n+1);t.n++;
+    t.votes[m.id]=(t.votes[m.id]||0)+1;
+    if(!t.fix&&t.votes[m.id]>(t.votes[t.pick]||0))t.pick=m.id;
+  });
+  if(added){
+    R360.hot=now;beep();flash();
+    const rank=R360.tiers.slice().sort((a,b)=>a.y-b.y).indexOf(added)+1;
+    r360Sync(`Bắt được mã ở tầng ${rank} (tính từ trên xuống): ${MAP[added.pick]}. Tiếp tục xoay để bắt các tầng còn lại.`);
+    if(R360.tiers.length>=R360.max){R360.full=true;setTimeout(ting,250);$('scMsg').textContent=`Đủ ${R360.max} tầng! Bấm “Hoàn tất & Dịch mã”.`}
+  }else r360Sync();
+}
+function setScanMode(on){
+  R360.on=on;
+  $('smA').classList.toggle('on',on);$('smB').classList.toggle('on',!on);
+  $('aim').style.display=on?'block':'none';
+  $('sc360').style.display=on?'':'none';
+  $('ph').textContent=on?PH360:PHH;
+  if(on){show(R360.seq,true);r360UI()}
+}
+$('scChips').onclick=e=>{
+  const el=e.target.closest&&e.target.closest('i[data-i]');if(!el)return;
+  const t=R360.tiers[+el.dataset.i];if(!t)return;
+  const ids=Object.keys(t.votes);if(ids.length<2)return;
+  t.pick=+ids[(ids.indexOf(String(t.pick))+1)%ids.length];t.fix=true;
+  const rank=R360.tiers.slice().sort((a,b)=>a.y-b.y).indexOf(t)+1;
+  r360Sync(`Đã đổi tầng ${rank} sang ${MAP[t.pick]}.`);
+};
+$('scMax').onchange=e=>{
+  R360.max=Math.max(3,Math.min(8,+e.target.value||8));e.target.value=R360.max;
+  if(R360.tiers.length>R360.max)R360.tiers=R360.tiers.slice().sort((a,b)=>a.y-b.y).slice(0,R360.max);
+  R360.full=R360.tiers.length>=R360.max;
+  R360.seq=r360Seq();show(R360.seq,true);r360UI();
+};
+$('bMan').addEventListener('click',()=>{
+  R360.tiers=S.seq.slice(0,R360.max).split('').map((ch,i)=>({y:i*100,n:1,votes:{[REV[ch]]:1},pick:REV[ch],fix:true}));
+  R360.seq=r360Seq();r360UI();
+});
+$('bRst').onclick=()=>{
+  R360.tiers=[];R360.seq='';R360.full=false;
+  if(S.running&&S.frozen){S.frozen=false;v.play();$('bFreeze').textContent='Chốt mạch';requestAnimationFrame(tick)}
+  show('',true);r360UI();
+  $('scMsg').textContent='Đã xóa chuỗi. Đặt lại mô hình vào giữa trục ngắm rồi xoay lại từ đầu.';
+};
+
+// ===== Phần cứng 12 tầng · 28 mảnh · Lab đột biến · Game v3 · Cấp học · Voice Guide =====
+{const _s=show;show=function(seq,f){if(seq&&seq.length>12){seq=seq.slice(0,12);$('camMsg').textContent='Tối đa 12 nucleotide (12 tầng của khung). Phần vượt quá đã được bỏ.'}return _s(seq,f)}}
+$('man').maxLength=12;$('man').placeholder='VD: TACGTGGACATT (tối đa 12)';
+R360.max=12;$('scMax').max=12;$('scMax').value=12;
+const PH12='Nhấn “Bật camera”, đặt mô hình DNA đứng thẳng vào giữa trục ngắm dọc và xoay nhẹ 1 vòng để quét đủ 12 tầng từ trên xuống dưới.';
+document.querySelector('#sc360>p.msg').innerHTML='Đặt mô hình DNA <b>đứng thẳng</b> vào giữa <b>trục ngắm dọc</b> (dải đỏ ±45px) rồi xoay nhẹ 1 vòng. Mã nào xoay ra chính diện và đi qua trục sẽ được bắt tự động (bíp + khung xanh nháy). Các tầng xếp theo vị trí dọc Y: <b>Tầng 1 ở đỉnh → Tầng 12 ở đáy</b>. Ô viền vàng = tầng thấy 2 mã khác nhau (2 mạch), chạm để đổi.';
+function setScanMode(on){
+  R360.on=on;
+  $('smA').classList.toggle('on',on);$('smB').classList.toggle('on',!on);
+  $('aim').style.display=on?'block':'none';
+  $('sc360').style.display=on?'':'none';
+  $('ph').textContent=on?PH12:PHH;
+  if(on){show(R360.seq,true);r360UI()}
+}
+$('scMax').onchange=e=>{
+  R360.max=Math.max(3,Math.min(12,+e.target.value||12));e.target.value=R360.max;
+  if(R360.tiers.length>R360.max)R360.tiers=R360.tiers.slice().sort((a,b)=>a.y-b.y).slice(0,R360.max);
+  R360.full=R360.tiers.length>=R360.max;R360.seq=r360Seq();show(R360.seq,true);r360UI();
+};
+
+// ----- Cấp học -----
+const ED={lv:'th'};try{if(localStorage.getItem('bc_edu')==='pt')ED.lv='pt'}catch(e){}
+const EDU={
+ th:{dich:'Cứ 3 nucleotide liên tiếp trên mRNA (một bộ ba) quy định 1 axit amin. Bộ ba AUG mở đầu (Met); UAA, UAG, UGA là mã kết thúc.',
+  stat:'N = 2 × số nu một mạch · L = (N ÷ 2) × 3,4 Å · cặp A–T có 2 liên kết hydro, cặp G–C có 3.',
+  mut:'Đột biến gen là những thay đổi trong cấu trúc của gen (thay, mất hoặc thêm cặp nucleotide).'},
+ pt:{dich:'Mã di truyền là mã bộ ba, đọc liên tục, không gối lên nhau; có tính thoái hóa, phổ biến và đặc hiệu. mRNA được tổng hợp theo chiều 5’→3’ trên mạch khuôn 3’→5’ theo nguyên tắc bổ sung (A–U, T–A, G–C, C–G). AUG là bộ ba mở đầu; UAA, UAG, UGA là bộ ba kết thúc, không mã hóa axit amin.',
+  stat:'N = 2·n (n: số nu một mạch) · L = (N/2)·3,4 Å · H = 2A + 3G (A = T, G = C tính trên cả gen) · khối lượng M = N·300 đvC.',
+  mut:'Đột biến điểm: thay thế (đồng nghĩa / sai nghĩa / vô nghĩa), mất hoặc thêm 1 cặp nu làm dịch khung đọc mã nên thay đổi các axit amin phía sau vị trí đột biến.'}
+};
+function edu(k){return EDU[ED.lv][k]}
+const pcn=t=>chain(t)+(t.rest?` (dư ${t.rest} nu)`:'');
+function mcls(r,c){
+  const i=[...r].findIndex((x,j)=>x!==c[j]),k=Math.floor(i/3);
+  const a1=CODON[toM(r.substr(k*3,3))],a2=CODON[toM(c.substr(k*3,3))];
+  return a1===a2?'đột biến đồng nghĩa (câm)':a2==='*'?'đột biến vô nghĩa':a1==='*'?'đột biến sai nghĩa (mất mã kết thúc)':'đột biến sai nghĩa';
+}
+
+// ----- Thống kê + 4 bộ ba -----
+{const card=$('stN').closest('.card');card.innerHTML="<h2>Thống kê nhanh · phân tử</h2><div class='stg' id='stGrid'></div><div class='msg' id='stH' style='margin-top:8px'></div>"}
+$('cod').style.display='none';
+function tailStats(){
+  const seq=S.seq,n=seq.length,c=hb(seq),rb=$('restBox'),at=c.a+c.t+c.u,gc=c.g+c.c;
+  const cell=(l,v,col)=>`<div><small${col?` style='color:${col}'`:''}>${l}</small><b>${v}</b></div>`;
+  $('stGrid').innerHTML=cell('n (1 mạch)',n)+cell('N (cả gen)',2*n)+cell('L (Å)',(n*3.4).toFixed(1))+cell('H',c.H,'#10b981')+cell('A',c.a,COL.A)+cell('T',c.t,COL.T)+cell('G',c.g,COL.G)+cell('C',c.c,COL.C)+(c.u?cell('U',c.u,COL.U):'');
+  if(!seq){$('stH').innerHTML=`<span style='color:#94a3b8'>${edu('stat')}</span>`;rb.innerHTML='';return}
+  let s=`<b style='color:#10b981'>H = 2A + 3G = 2×${at} + 3×${gc} = ${c.H}</b> (A = T = ${at}, G = C = ${gc} tính trên cả gen). N = 2×${n} = ${2*n} nu · L = ${n}×3,4 = ${(n*3.4).toFixed(1)} Å${ED.lv==='pt'?` · M = ${2*n*300} đvC`:''}.`;
+  if(!c.u){
+    s+=`<br>Bộ 28 mảnh (7 cặp A–T + 7 cặp G–C): gen này dùng ${at} cặp A–T, ${gc} cặp G–C → dự phòng còn <b>${Math.max(0,7-at)} cặp A–T</b>, <b>${Math.max(0,7-gc)} cặp G–C</b>.`;
+    if(at>7||gc>7)s+=`<br><span style='color:#f87171'>⚠ Vượt số mảnh trong hộp (tối đa 7 cặp mỗi loại).</span>`;
+  }
+  $('stH').innerHTML=s+`<br><span style='color:#94a3b8'>${edu('stat')}</span>`;
+  if(seq.includes('U')&&seq.includes('T')){rb.innerHTML='';return}
+  const m=toM(seq),tt=tr(m),used=tt.o.length*3,rem=n-used,tot=Math.floor(n/3);
+  let h="<div class='msg' style='margin-top:8px'>Mỗi ô: mạch quét → mã mRNA → axit amin</div><div class='cod4'>";
+  for(let i=0;i<tot;i++){
+    const tp=seq.substr(i*3,3),mc=m.substr(i*3,3),a=CODON[mc],after=tt.st&&i>=tt.o.length;
+    let role='Bộ ba '+(i+1);
+    if(!after){if(a==='*')role+=' · Kết thúc';else if(i===0&&mc==='AUG')role+=' · Mở đầu'}
+    h+=`<div class='cd c4${a==='*'&&!after?' stop':''}${after?' dim':''}'><small>${role}</small><b>${tp}</b><span>${mc}</span><em>${after?'không dịch':a==='*'?'Stop':FULL[a]+' ('+N3[a]+')'}</em></div>`;
+  }
+  h+='</div>';
+  if(n===12&&tt.o.length===4&&tt.st&&m.substr(0,3)==='AUG')h+="<div class='msg' style='color:#10b981'>✓ Cấu trúc chuẩn 12 nu: mở đầu (AUG → Met) | 2 axit amin | kết thúc (Stop)</div>";
+  if(rem>0&&!tt.st)h+=`<div class='rest'>⚠ <b>Dư ${rem} nucleotide (chưa đủ 1 bộ ba mã hóa)</b><div class='chips s'>${chips(seq.slice(used))}</div></div>`;
+  else if(rem>0&&tt.st)h+=`<div class='rest'>■ Gặp mã kết thúc: ${rem} nucleotide sau STOP không được dịch.</div>`;
+  else if(used>0)h+=`<div class='msg' style='color:#10b981'>✓ Chia hết thành ${tt.o.length} bộ ba hoàn chỉnh.</div>`;
+  if(n<12)h+=`<div class='msg'>Khung còn trống ${12-n}/12 tầng.</div>`;
+  rb.innerHTML=h+`<div class='msg' style='margin-top:6px'>💡 ${edu('dich')}</div>`;
+}
+
+// ----- Phân loại đột biến (ghi đè) + chiều đúng của bệnh hồng cầu hình liềm: Glu→Val, CTC→CAC trên mạch khuôn -----
+function sickleInfo(){
+  const r=S.ref,c=S.seq;
+  if(!r||!c||r.includes('U')||c.includes('U'))return null;
+  const d=diff(r,c);
+  if(d.type!=='sub'||d.s.length!==1)return null;
+  const i=d.s[0],k=Math.floor(i/3);
+  return(r.substr(k*3,3)==='CTC'&&c.substr(k*3,3)==='CAC')?{pos:i,codon:k}:null;
+}
+function mutHTML(){
+  const r=S.ref,c=S.seq;
+  if(!r||!c)return '';
+  if(r.includes('U')!==c.includes('U'))return box('','⚠ Khác loại mạch',['Gen chuẩn và mạch hiện tại không cùng loại (DNA / mRNA) nên không thể so sánh.']);
+  const d=diff(r,c);
+  if(d.type==='same')return box('ok','✓ Trùng khớp Gen chuẩn',['Không phát hiện đột biến.']);
+  const eff=`<b>Protein trước đột biến:</b> ${pcn(tr(toM(r)))||'—'}<br><b>Protein sau đột biến:</b> ${pcn(tr(toM(c)))||'—'}`;
+  const ed=`<span style='color:#94a3b8'>${edu('mut')}</span>`;
+  if(d.type==='sub'){
+    const out=[];let sick=false;
+    d.s.forEach(i=>{
+      const k=Math.floor(i/3),cr=r.substr(k*3,3),cc=c.substr(k*3,3);let t='';
+      if(cr.length===3&&cc.length===3){
+        const a1=CODON[toM(cr)],a2=CODON[toM(cc)];
+        t=` (${N3[a1]} → ${N3[a2]}: ${mcls(r,c)})`;
+        if(!c.includes('U')&&cr==='CTC'&&cc==='CAC'&&a1==='E'&&a2==='V')sick=true;
+      }
+      out.push(`Cặp nu thứ <b>${i+1}</b>: ${r[i]}–${CMP[r[i]]} → ${c[i]}–${CMP[c[i]]}; bộ ba ${k+1}: ${cr} → ${cc}${t}`);
+    });
+    let h=box('','🔴 Đột biến thay thế ('+d.s.length+' cặp nucleotide)',[...out,eff,ed]);
+    if(sick)h=box('sc','🩸 Cảnh báo: Bệnh Hồng cầu hình liềm (Sickle Cell Anemia)',['Bộ ba <b>CTC → CAC</b> trên mạch khuôn (mRNA: GAG → GUG) làm axit amin <b>Glu</b> bị thay bằng <b>Val</b> trên chuỗi β-globin (đột biến sai nghĩa).','Hemoglobin bị biến đổi (HbS) kết tụ khi thiếu oxy, khiến hồng cầu biến dạng hình liềm.'])+h;
+    return h;
+  }
+  const word=d.type==='del'?'mất':'thêm';
+  const fr=d.frame?'⚠ <b>Dịch khung đọc mã</b>: số nucleotide thay đổi không chia hết cho 3 nên toàn bộ các bộ ba phía sau bị lệch, làm thay đổi các axit amin phía sau.':'Số nucleotide thay đổi chia hết cho 3 nên khung đọc mã được giữ nguyên (mất/thêm nguyên bộ ba).';
+  return box('','🔴 Đột biến '+word+' '+d.n+' cặp nucleotide',[`Từ vị trí <b>${d.pos}</b>: ${word} <b>${d.txt}</b> (Gen chuẩn ${r.length} nu → hiện tại ${c.length} nu${c.length===11?': 3 bộ ba + dư 2 nu':''}).`,fr,eff,ed]);
+}
+
+// ----- Phòng thí nghiệm Đột biến (12 tầng + 2 cặp dự phòng) -----
+const LAB={form:1,sc:null};
+const LABS=[
+ {k:1,ref:'TACGTGCCGATT',pos:6,to:'A'},{k:1,ref:'TACGTGCCGATT',pos:5,to:'C'},
+ {k:1,ref:'TACACCGGCATT',pos:5,to:'T'},{k:1,ref:'TACGGCCTCATT',pos:8,to:'A',tag:'sickle'},
+ {k:2,ref:'TACGTGCCGATT',pos:5},{k:2,ref:'TACACCGGCATT',pos:4},{k:2,ref:'TACGGCCTCATT',pos:6}
+];
+$('mut').insertAdjacentHTML('afterend',"<div class='card' id='lab'><h2>🧫 Phòng thí nghiệm Đột biến (12 tầng + 2 cặp dự phòng)</h2><div class='tabs' style='margin:0 0 8px'><button id='lb1' class='on'>Dạng 1 · Thay thế 1 cặp</button><button id='lb2'>Dạng 2 · Mất 1 cặp</button></div><div class='row' style='margin:0 0 8px'><button id='labNew'>Nạp kịch bản</button></div><div class='msg' id='labBody'></div><div id='labSt' style='margin-top:8px'></div></div>");
+function labRender(){
+  const sc=LAB.sc,b=$('labBody');
+  if(!sc){b.innerHTML=edu('mut')+'<br>Nhấn “Nạp kịch bản” để bắt đầu. Kịch bản sẽ lưu làm Gen chuẩn để so sánh.';return}
+  const c=hb(sc.ref),at=c.a+c.t,gc=c.g+c.c,old=sc.ref[sc.pos-1];
+  const task=sc.k===1?`Rut tầng <b>${sc.pos}</b> (cặp ${old}–${CMP[old]}) và lắp thế bằng cặp <b>${sc.to}–${CMP[sc.to]}</b> lấy từ ô dự phòng; vẫn giữ đúng 12 tầng.`:`Rút hẳn tầng <b>${sc.pos}</b> (cặp ${old}–${CMP[old]}) khỏi khung, còn <b>11 tầng</b> (3 bộ ba + dư 2 nu); cặp rút ra cho vào ô dự phòng. Không lắp thành 13 tầng.`;
+  b.innerHTML=`<b>Bước 1 – Lắp Gen chuẩn 12 tầng</b> (mạch khuôn 3’→5’, từ trên xuống):<div class='chips s' style='margin:6px 0'>${chips(sc.ref)}</div>mRNA: ${toM(sc.ref)} → Protein: ${pcn(tr(toM(sc.ref)))}<br>Gen dùng ${at} cặp A–T, ${gc} cặp G–C; hộp còn dự phòng <b>${7-at} cặp A–T</b> và <b>${7-gc} cặp G–C</b>.<br><b>Bước 2 –</b> ${task.replace('Rut','Rút')} (Tầng đếm từ trên xuống, tầng 1 ở đỉnh.)${sc.tag==='sickle'?'<br>🩸 Bối cảnh: mô phỏng đột biến Glu → Val gây bệnh Hồng cầu hình liềm.':''}<br><b>Bước 3 –</b> Quét lại để so sánh Protein trước và sau đột biến.`;
+}
+function labNew(){
+  const pool=LABS.filter(x=>x.k===LAB.form&&x!==LAB.sc&&x!==(LAB.sc&&LABS.find(y=>y.ref===LAB.sc.ref&&y.pos===LAB.sc.pos&&y.k===LAB.sc.k)));
+  const x=rnd(pool.length?pool:LABS.filter(y=>y.k===LAB.form));
+  const mut=x.k===1?x.ref.slice(0,x.pos-1)+x.to+x.ref.slice(x.pos):x.ref.slice(0,x.pos-1)+x.ref.slice(x.pos);
+  LAB.sc=Object.assign({mut},x);
+  S.ref=x.ref;try{localStorage.setItem('bc_ref',S.ref)}catch(e){}
+  refUI();labRender();show(S.seq,true);
+}
+function labUpd(){
+  const st=$('labSt'),sc=LAB.sc;if(!st)return;
+  if(!sc||!S.seq){st.innerHTML='';return}
+  const s=S.seq;let h;
+  if(s===sc.ref)h=box('ok','✓ Đã lắp đúng Gen chuẩn',['Hãy thực hiện bước 2 rồi quét lại.']);
+  else if(s===sc.mut){
+    const lab=sc.k===1?'đột biến thay thế 1 cặp nu — '+mcls(sc.ref,sc.mut):'đột biến mất 1 cặp nu — dịch khung đọc mã';
+    h=box('ok','✓ Đúng kịch bản: '+lab,[`Protein trước: ${pcn(tr(toM(sc.ref)))}<br>Protein sau: ${pcn(tr(toM(sc.mut)))}`]);
+  }else h=box('','… Chưa khớp kịch bản',[`Chuỗi hiện tại ${s.length} nu; kịch bản cần ${sc.k===1?'12 nu (thay đúng tầng '+sc.pos+')':'11 nu (rút tầng '+sc.pos+')'}.`]);
+  st.innerHTML=h;
+}
+$('labNew').onclick=labNew;
+$('lb1').onclick=()=>{LAB.form=1;LAB.sc=null;$('lb1').classList.add('on');$('lb2').classList.remove('on');labRender();labUpd()};
+$('lb2').onclick=()=>{LAB.form=2;LAB.sc=null;$('lb2').classList.add('on');$('lb1').classList.remove('on');labRender();labUpd()};
+
+// ----- Game v3: 3 trò chơi × 3 mức -----
+var GNAME={1:'Giải mã Mật mã Di truyền',2:'Kỹ sư Liên kết Hydro',3:'Bác sĩ Sửa Gen Đột biến'};
+var GDESC={1:'Lắp mạch khuôn DNA 3’→5’ rồi quét để dịch ra đúng chuỗi axit amin theo đề.',2:'Lắp chuỗi nucleotide sao cho tổng liên kết hydro H đúng yêu cầu (hộp có 7 cặp A–T và 7 cặp G–C).',3:'Sửa gen đột biến (tối đa 12 tầng) để protein trở lại bình thường.'};
+var GLV=[{n:'🟢 Dễ',pts:5,lim:0},{n:'🟡 Trung bình',pts:10,lim:90},{n:'🔴 Khó',pts:15,lim:60}];
+MN[1]=GNAME[1];MN[2]=GNAME[2];MN[3]=GNAME[3];
+const NT=[...'ATGC'];
+const fits=s=>{const c=hb(s);return c.a+c.t<=7&&c.g+c.c<=7};
+const shuf=a=>a.sort(()=>Math.random()-.5);
+function comp(n,gc,a,g){
+  const at=n-gc;a=a==null?Math.floor(Math.random()*(at+1)):a;g=g==null?Math.floor(Math.random()*(gc+1)):g;
+  return shuf([...('A'.repeat(a)+'T'.repeat(at-a)+'G'.repeat(g)+'C'.repeat(gc-g))]).join('');
+}
+function gDesc(){
+  if(typeof GLV==='undefined'||!GLV||!GDESC)return '';
+  const l=GLV[G.lvl||0];
+  return GDESC[G.mode]+` · ${l.n}: +${l.pts} điểm/câu, ${l.lim?l.lim+'s mỗi câu':'không tính giờ'}; mỗi ván 10 câu.`;
+}
+function mkDecode(lvl){
+  let l,stop=false,T,k=0,sample='';
+  if(lvl===0){l=[rnd(AAL),rnd(AAL)];T=6}
+  else if(lvl===1&&Math.random()<.65){l=[rnd(AAL),rnd(AAL),rnd(AAL)];T=9+rnd([0,1,2])}
+  else{l=['M',rnd(AAL),rnd(AAL)];stop=true;T=12}
+  const d=T-3*l.length-(stop?3:0),hard=lvl===2;
+  do{sample=l.map(a=>tmpl(rnd(CODS[a]))).join('')+(stop?tmpl(rnd(CODS['*'])):'')+Array.from({length:d},()=>rnd(NT)).join('');k++}while(!fits(sample)&&k<80);
+  const X=hb(sample).H;
+  return{text:`Hãy lắp gen ${T} nucleotide (mạch khuôn 3’→5’) mã hóa chuỗi: ${cs(l)}${stop?' rồi mã kết thúc STOP':''}${d?` (${d} nu cuối là nu dư, chưa đủ 1 bộ ba)`:''}${hard?`, đồng thời tổng H = ${X}`:''}.`,
+    ans:()=>sample,
+    check:s=>{const r=aaOf(s),c=hb(s);let ok=s.length===T&&r.aa.join()===l.join()&&(stop?r.st:(!r.st&&r.rest===d));if(hard)ok=ok&&c.H===X;
+      return[ok,`Bạn lắp ${s.length} nu → ${r.aa.length?cs(r.aa):'(chưa có axit amin)'}${r.st?' ■ STOP':''}${r.rest?` · dư ${r.rest} nu`:''} · H = ${c.H}`]}};
+}
+function mkHydro(lvl){
+  let n,gc,a=null,g=null;
+  if(lvl===0){n=6;gc=1+Math.floor(Math.random()*5)}
+  else if(lvl===1){n=rnd([9,10,11,12]);const lo=Math.max(1,n-7),hi=Math.min(7,n-1);gc=lo+Math.floor(Math.random()*(hi-lo+1))}
+  else{n=12;gc=5+Math.floor(Math.random()*3);a=Math.floor(Math.random()*(n-gc+1));g=Math.floor(Math.random()*(gc+1))}
+  const X=2*n+gc,sample=comp(n,gc,a,g);
+  return{text:`🔗 Hãy lắp mạch khuôn ${n} nucleotide sao cho gen 2 mạch có tổng H = ${X} liên kết hydro${lvl===2?`, có đúng ${a} nucleotide loại A và ${g} nucleotide loại G`:''}. (H = 2A + 3G; A = T, G = C tính trên cả gen; hộp chỉ có 7 cặp A–T và 7 cặp G–C)`,
+    ans:()=>sample,
+    check:s=>{const c=hb(s);return[s.length===n&&c.H===X&&fits(s)&&(lvl<2||(c.a===a&&c.g===g)),`Bạn lắp ${s} (${s.length} nu): A=${c.a} T=${c.t} G=${c.g} C=${c.c} → H = ${c.H}`]}};
+}
+function mkDoc2(name,healthy,mutated,hint){
+  const ph=tr(toM(healthy)),pm=tr(toM(mutated));
+  return{ref:mutated,refLbl:`Gen đột biến (${mutated.length} nu, 3’ → 5’)`,
+    text:`🩺 ${name}. Protein hiện tại: ${pcn(pm)||'—'}. Protein khỏe mạnh cần đạt: ${pcn(ph)}. Hãy xếp lại gen đã sửa (tối đa 12 nu).${hint||''}`,
+    ans:()=>healthy,
+    check:s=>{const r=tr(toM(s));return[s.length>=6&&s.length<=12&&chain(r)===chain(ph)&&r.rest===ph.rest,`Bạn xếp: ${s} → ${pcn(r)||'(trống)'}`]}};
+}
+function spare(m){const c=hb(m);return` Hộp còn dự phòng ${Math.max(0,7-c.a-c.t)} cặp A–T và ${Math.max(0,7-c.g-c.c)} cặp G–C: rút tầng lỗi, lắp cặp đúng vào và giữ đủ 12 tầng.`}
+const DOC=[
+ [['Đột biến vô nghĩa: xuất hiện mã kết thúc sớm, protein bị cắt cụt','TACACC','TACATC'],['Đột biến sai nghĩa: một axit amin bị thay đổi','TACCCC','TACCTC']],
+ [['Đột biến mất 1 cặp nu (tầng 5): dịch khung đọc mã','TACGTGCCGATT','TACGGCCGATT',' Khung đang có 11 tầng; hãy bổ sung 1 tầng cho đủ 12.'],
+  ['Đột biến mất 1 cặp nu (tầng 4): dịch khung đọc mã','TACACCGGCATT','TACCCGGCATT',' Khung đang có 11 tầng; hãy bổ sung 1 tầng cho đủ 12.'],
+  ['Đột biến thêm 1 cặp nu: dịch khung đọc mã','TACGTGCCG','TACAGTGCCG',' Hãy rút bớt 1 tầng thừa.'],
+  ['Đột biến sai nghĩa: His bị thay bằng Arg','TACGTGCCGATT','TACGCGCCGATT']],
+ [['Bệnh Hồng cầu hình liềm (Sickle Cell): Glu bị thay bằng Val trên β-globin (mô phỏng)','TACGGCCTCATT','TACGGCCACATT'],
+  ['Đột biến vô nghĩa: mã kết thúc xuất hiện sớm làm protein bị cắt cụt','TACACCGGCATT','TACATCGGCATT'],
+  ['Đột biến sai nghĩa: Gly bị thay bằng Asp','TACGTGCCGATT','TACGTGCTGATT']]
+];
+function mkDoctor(lvl){
+  const d=rnd(DOC[lvl]);
+  return mkDoc2(d[0],d[1],d[2],lvl===2?spare(d[2]):d[3]);
+}
+function gHintSet(){
+  const e=$('gHint');if(!e)return;
+  const th={1:'💡 Gợi ý: từ axit amin tìm bộ ba trên mRNA, rồi đổi sang mạch khuôn theo cặp A↔T, G↔C. Bộ ba mở đầu AUG ứng với TAC.',2:'💡 Gợi ý: cặp A–T có 2 liên kết hydro, cặp G–C có 3. Với n nu mỗi mạch: H = 2n + (số cặp G–C).',3:'💡 Gợi ý: so gen đột biến với protein khỏe mạnh để tìm bộ ba bị sai, rồi sửa đúng 1 cặp nu.'};
+  const pt={1:'Gợi ý: mã di truyền thoái hóa nên có thể có nhiều đáp án; mở đầu AUG (khuôn TAC), kết thúc UAA/UAG/UGA (khuôn ATT/ATC/ACT).',2:'Gợi ý: H = 2A + 3G = 2n + G (G: số cặp G–C); mỗi loại cặp tối đa 7 trong hộp.',3:'Gợi ý: phân loại đột biến điểm: thay thế (đồng nghĩa / sai nghĩa / vô nghĩa); mất hay thêm 1 cặp nu gây dịch khung.'};
+  e.textContent=G.on?(ED.lv==='th'?th:pt)[G.mode]:'';
+}
+function setMode(m){
+  if(G.on)return;
+  G.mode=m;
+  [1,2,3].forEach(i=>$('m'+i).classList.toggle('on',i===m));
+  $('mDesc').textContent=gDesc();
+  $('gStart').textContent='Bắt đầu';
+  $('gLv').innerHTML='';$('gRef').innerHTML='';$('gRefL').textContent='';
+  $('gQ').textContent='Chọn trò chơi và mức độ, rồi nhấn “Bắt đầu” (mỗi ván 10 câu).';
+  $('gT').textContent='—';
+  gBest();
+}
+function setLvl(i){
+  if(G.on)return;
+  G.lvl=i;[0,1,2].forEach(j=>$('l'+j).classList.toggle('on',j===i));
+  $('mDesc').textContent=gDesc();gBest();
+}
+function gBest(){
+  let b=0;try{b=+localStorage.getItem('bc_best_'+(G.mode||1)+'_'+(G.lvl||0))||0}catch(e){}
+  $('gBest').textContent=b?'Điểm cao nhất (trò chơi + mức này): '+b:'';
+}
+function gStats(){
+  const lim=G.lim||0;
+  $('gT').textContent=!G.on?'—':lim?Math.max(0,lim-G.ct)+'s':'∞';
+  $('gS').textContent=G.score;$('gK').textContent=G.streak;$('gR').textContent=(G.round||0)+'/10';
+}
+function gNext(){
+  const lv=G.lvl||0;let c,k=0;
+  const mk=G.mode===1?()=>mkDecode(lv):G.mode===2?()=>mkHydro(lv):()=>mkDoctor(lv);
+  do{c=mk();k++}while(c.text===G.last&&k<10);
+  G.cur=c;G.last=c.text;G.ct=0;G.round++;G.lim=GLV[lv].lim;
+  $('gLv').innerHTML=`<span class='lv${lv===2?' kh':lv===1?' tb':''}'>${GLV[lv].n} · +${GLV[lv].pts}đ</span>`;
+  $('gQ').textContent=c.text;
+  $('gRefL').textContent=c.ref?c.refLbl:'';$('gRef').innerHTML=c.ref?chips(c.ref):'';
+  gHintSet();gStats();
+}
+function gAfter(){if(G.round>=10)gFinish(false);else gNext()}
+function gTimeout(){
+  G.n++;G.streak=0;
+  $('gFb').innerHTML=box('','⏰ Hết giờ',[`Đáp án mẫu: <b>${G.cur.ans()}</b>`]);
+  gAfter();
+}
+function gFinish(auto){
+  if(!G.on)return;
+  clearInterval(G.iv);G.on=false;
+  $('gStart').disabled=false;$('gStart').textContent='Chơi lại';
+  ['gCheck','gSkip','gEnd'].forEach(i=>$(i).disabled=true);
+  ['m1','m2','m3','l0','l1','l2'].forEach(i=>$(i).disabled=false);
+  let b=0;const key='bc_best_'+G.mode+'_'+(G.lvl||0);
+  try{b=+localStorage.getItem(key)||0;if(G.score>b){b=G.score;localStorage.setItem(key,b)}}catch(e){}
+  $('gFb').innerHTML=box('ok','🏁 Kết thúc ván',[`${GNAME[G.mode]} · ${GLV[G.lvl||0].n}`,`Điểm: <b>${G.score}</b> · Đúng ${G.ok}/${G.n} · Thời gian ${G.t}s`,b?`Điểm cao nhất: ${b}`:'']);
+  $('gLv').innerHTML='';$('gRef').innerHTML='';$('gRefL').textContent='';$('gHint').textContent='';
+  $('gQ').textContent='Chọn trò chơi, mức độ rồi nhấn “Chơi lại”.';
+  G.lim=0;gStats();gBest();
+}
+$('m1').textContent='🧬 1 · Giải mã Mật mã Di truyền';$('m2').textContent='🔗 2 · Kỹ sư Liên kết Hydro';$('m3').textContent='🩺 3 · Bác sĩ Sửa Gen Đột biến';
+$('m1').parentElement.insertAdjacentHTML('afterend',"<div class='tabs' id='lvSel' style='margin:8px 0 0'><button id='l0' class='on'>🟢 Dễ</button><button id='l1'>🟡 Trung bình</button><button id='l2'>🔴 Khó</button></div>");
+$('gQ').insertAdjacentHTML('afterend',"<div class='msg' id='gHint'></div>");
+$('gSkip').textContent='Bỏ qua (0 điểm)';
+G.lvl=0;
+[1,2,3].forEach(i=>{$('m'+i).onclick=()=>setMode(i)});
+[0,1,2].forEach(i=>{$('l'+i).onclick=()=>setLvl(i)});
+$('gStart').onclick=()=>{
+  Object.assign(G,{on:true,t:0,ct:0,score:0,streak:0,round:0,ok:0,n:0,last:'',lim:0});
+  $('gFb').innerHTML='';
+  $('gStart').disabled=true;['gCheck','gSkip','gEnd'].forEach(i=>$(i).disabled=false);
+  ['m1','m2','m3','l0','l1','l2'].forEach(i=>$(i).disabled=true);
+  clearInterval(G.iv);
+  G.iv=setInterval(()=>{G.t++;G.ct++;gStats();if(G.lim&&G.ct>=G.lim)gTimeout()},1000);
+  gNext();
+};
+$('gCheck').onclick=()=>{
+  if(!G.on)return;
+  const s=S.seq,c=G.cur;
+  if(!s){$('gFb').innerHTML=box('','⚠ Chưa có thẻ nào',['Hãy quét thẻ trên bàn (hoặc nhập tay chuỗi) rồi kiểm tra lại.']);return}
+  let ok=false,info='';
+  if(s.includes('U')){info='Mạch khuôn phải là DNA (A, T, G, C), không dùng thẻ U.'}
+  else{const r=c.check(s);ok=r[0];info=r[1]}
+  G.n++;
+  const L=GLV[G.lvl||0];
+  if(ok){G.score+=L.pts;G.streak++;G.ok++;celebrate();$('gFb').innerHTML=box('ok','✓ Chính xác! +'+L.pts+' điểm',[info])}
+  else{G.streak=0;$('gFb').innerHTML=box('','✗ Chưa đúng',[info,`Đáp án mẫu: <b>${c.ans()}</b>`])}
+  gAfter();
+};
+$('gSkip').onclick=()=>{
+  if(!G.on)return;
+  G.streak=0;G.n++;
+  $('gFb').innerHTML=box('','⏭ Đã bỏ qua',[`Đáp án mẫu: <b>${G.cur.ans()}</b>`]);
+  gAfter();
+};
+{const _sc=showCert;showCert=function(){_sc();$('cInfo').innerHTML=`Điểm: <b>${G.score}</b> · Đúng ${G.ok}/${G.n} · ${G.t}s<br>${GNAME[G.mode]} · ${GLV[G.lvl||0].n}`}}
+
+// ----- Voice Guide + chuyển cấp học -----
+const VG={on:false};
+function say(t,q){
+  if(!VG.on||!t||!('speechSynthesis' in window))return;
+  if(!q)speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t);u.lang='vi-VN';u.rate=.95;
+  const vs=speechSynthesis.getVoices(),v=vs.find(x=>/^vi/i.test(x.lang));if(v)u.voice=v;
+  speechSynthesis.speak(u);
+}
+function vgSummary(){
+  const s=S.seq;if(!s)return 'Chưa có nucleotide nào được quét.';
+  let t=`Chuỗi quét gồm ${s.length} nucleotide: ${[...s].join(', ')}.`;
+  if(s.includes('U')&&s.includes('T'))return t+' Chuỗi lẫn T và U nên chưa dịch được.';
+  const m=toM(s),tt=tr(m),names=tt.o.filter(x=>x.a!=='*').map(x=>FULL[x.a]);
+  t+=` mRNA: ${[...m].join(', ')}.`;
+  t+=names.length?` Protein gồm ${names.length} axit amin: ${names.join(', ')}${tt.st?', rồi gặp mã kết thúc':''}.`:' Chưa có axit amin nào.';
+  const rem=s.length-tt.o.length*3;if(rem>0&&!tt.st)t+=` Dư ${rem} nucleotide, chưa đủ một bộ ba.`;
+  t+=` Số liên kết hydro H bằng ${hb(s).H}.`;
+  if(ED.lv==='pt')t+=` Tổng số nucleotide của gen N bằng ${2*s.length}, chiều dài ${(s.length*3.4).toFixed(1)} angstrom.`;
+  return t;
+}
+let vgT=null,vgLast='',mutLast='';
+function vgSchedule(){
+  if(!VG.on)return;clearTimeout(vgT);
+  vgT=setTimeout(()=>{
+    if(S.running&&R360.on&&!S.frozen)return;
+    if($('t2').style.display!=='none'||S.seq===vgLast)return;
+    vgLast=S.seq;say(vgSummary());
+  },900);
+}
+['scMsg','gFb','gQ','camMsg','labSt'].forEach(id=>{
+  const el=$(id);el.setAttribute('aria-live','polite');
+  new MutationObserver(()=>{if(VG.on&&el.textContent.trim())say(el.textContent.trim(),id==='labSt')}).observe(el,{childList:true,characterData:true,subtree:true});
+});
+['stH','restBox','n3'].forEach(id=>$(id).setAttribute('aria-live','polite'));
+$('mut').setAttribute('aria-live','polite');
+new MutationObserver(()=>{
+  const t=$('mut').textContent.trim();
+  if(VG.on&&t&&t!==mutLast){mutLast=t;setTimeout(()=>say(t,true),1000)}
+}).observe($('mut'),{childList:true,subtree:true});
+cv3.setAttribute('role','img');cv3.setAttribute('aria-describedby','n3');
+$('vgBtn').onclick=()=>{
+  VG.on=!VG.on;
+  $('vgBtn').classList.toggle('on',VG.on);$('vgBtn').setAttribute('aria-pressed',VG.on);
+  $('vgRe').style.display=VG.on?'':'none';
+  if(VG.on)say('Voice Guide đã bật. Ứng dụng sẽ đọc to kết quả quét, dịch mã, đột biến và câu hỏi trò chơi. Nút Đọc lại nằm trên thanh công cụ.');
+  else if('speechSynthesis' in window)speechSynthesis.cancel();
+};
+$('vgRe').onclick=()=>say($('t2').style.display!=='none'?($('gQ').textContent+' '+$('gHint').textContent):vgSummary());
+function setEdu(l){
+  ED.lv=l;try{localStorage.setItem('bc_edu',l)}catch(e){}
+  $('edTH').classList.toggle('on',l==='th');$('edPT').classList.toggle('on',l==='pt');
+  $('edTH').setAttribute('aria-pressed',l==='th');$('edPT').setAttribute('aria-pressed',l==='pt');
+  show(S.seq,true);labRender();gHintSet();
+}
+$('edTH').onclick=()=>setEdu('th');$('edPT').onclick=()=>setEdu('pt');
+{const _l=gUpd;gUpd=function(){_l();labUpd();vgSchedule()}}
+labRender();setEdu(ED.lv);setMode(G.mode||1);
+
+setScanMode(true);
+
+refUI();show('',true);
+</script>
+</body>
+</html>
